@@ -37,11 +37,11 @@ The workflows act on the results of the analysis. They read from the **trusted l
 | 2 | auto-approve and pending paths + nightly scan | 178 money edits, 94 of them should have gone to the owner | computed |
 | 3 | week of 15 → 21 Nov | 141,529 vs 171,209.72 (▼17%), matches `mart.daily` | computed |
 | 4 | replay of 44 days (9 Oct → 21 Nov), recomputed a second way from `mart/daily.csv` | 9 Nov: 82,475 = 3.4× (normal up to 67,290). Spikes: 26 Oct, 28 Oct, 9 Nov · edits: 24 Oct (13), 30 Oct (23), 12 Nov (18). Telegram fires ~13 of 44 days | computed |
+| 2 | 30 Nov: Approve / Reject path, live in the cloud, no bot | a 5,000 change and a delete both waited for the owner; opening `approve_url` finished with `approve`, `reject_url` with `reject`. **Fixed:** the links were built as `resumeUrl?decision=`, but `resumeUrl` already carries `?signature=`, so they returned 401; now `&decision=`. The reply also returns both links, so approval works without any chat | computed (test request) |
 | 5 | two synthetic orders (no real customer) | deposit on the invoice, usual price filled in when missing, unknown product + price below normal + deposit > total all caught | computed (synthetic data) |
 
 **Not tested yet:**
 - The trusted layer was built and checked on a local PostgreSQL 16 (29 Nov, `sql/check_pg.sql` 10/10 OK), but the workflows themselves haven't been pointed at a live database yet (the cloud tests pin the DB node with sample data). The first run on the client's server is the real test.
-- The Approve/Reject path in workflow 2 (it needs a real Telegram and a click). Planned in the demo rehearsal.
 
 ## Decisions to know
 - **Workflow 4 is out-of-sample:** each day is compared with the days *before* it only, so it can catch a spike while it's happening. That's why its list isn't identical to the dashboard, which looks at the whole period at once.

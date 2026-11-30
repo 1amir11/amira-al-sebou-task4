@@ -1,7 +1,7 @@
 # Live Demo script: Amira Al Sebou (~10 minutes)
 
 The rule: **a story, not a tour of the buttons.** Every part = problem → evidence (number) → what we built → what it means for the owner.
-Have open before you start: `python app/server.py` → http://127.0.0.1:8765 (the dashboard with its work queues) + n8n on the "HVIA Task 4 · Amira Al Sebou" folder + Telegram (a test chat).
+Have open before you start: `python app/server.py` → http://127.0.0.1:8765 (the dashboard with its work queues) + n8n on the "HVIA Task 4 · Amira Al Sebou" folder + an empty browser tab (for the approve link).
 
 ## 0. The opening (30 seconds)
 > "Six weeks of data from the shop. Before any analysis, we asked: can we trust these numbers in the first place? The answer was no. So the first thing we built is a layer of numbers you can trust, and everything after it stands on that."
@@ -26,22 +26,22 @@ Have open before you start: `python app/server.py` → http://127.0.0.1:8765 (th
 ## 3b. Closing the problems from the same dashboard (2 minutes), the core of the demo
 Sections 1–3 are already on screen in this dashboard: on every page the headline and its evidence come first, then the problem's work queue. (Double-clicking `dashboard.html` gives the same pages read-only, for anyone without the database.)
 1. Executive page: "The strip is the five problems from the start to now: 122,227 still to collect, 142,830 unexplained, 46% of revenue with a known cost, 94 unreviewed money edits, 154 names. Under it is today's work, not more numbers."
-2. **Collection:** on the oldest invoice press "Collected" → the strip shows 112,227 (−10,000). On another press "Remind" → it's what workflow 1 sends tonight and marks as sent.
+2. **Collection:** on the first invoice (10,000) press "Collected" → the strip shows 112,227 (−10,000). On another press "Remind" → it's what workflow 1 sends tonight and marks as sent.
 3. **Cost:** Pricing page, type the cost of the top bag → Save → the message says coverage went from 46.1% to 49.1% and gives the new margin. "45 entries cover half of the missing revenue."
 4. **Money edits:** Treasury page, "Reject" on a delete → 93 (−1). Then the Decisions page shows who decided and when.
 - **For the owner:** "this isn't a report you read once. It's a list you work through, and you watch the number go down."
 - **After the demo, clear the test decisions** (or rerun on a fresh copy): `TRUNCATE ops.collection_actions, ops.product_costs, ops.edit_reviews, ops.offinvoice_resolutions, ops.name_reviews;`
 
 ## 4. The automation acting on all this (3 minutes): n8n, the strongest part of the demo
-Run each one live with "Test workflow" (the Config is on demo dates):
+Show each workflow's canvas and what it produces. n8n runs in the cloud and can't reach the local database, so the numbers below come from running the same SQL and logic on the trusted layer locally (`automation/README.md`, "What was tested"). Workflow 2 runs live, because its approval path needs no database:
 1. **Weekly digest (3):** every Saturday the owner gets 5 numbers + 3 actions. Week of 15–21 Nov: 141,529 ▼17%.
 2. **Balance reminder (1):** 36 invoices = 93,450.72 sorted into day 3 / day 7 / call. It reads the dashboard's collection queue (`ops`): the reminders requested there go first (⭐) and get marked sent, and promised / disputed / collected invoices are left out.
-3. **Maker-checker (2):** send a change of 5,000 → the owner gets Approve/Reject on Telegram → **press Approve in front of them.**
+3. **Maker-checker (2), live:** "Test workflow" on the webhook with a change of 5,000 → the reply is `pending_owner` with `approve_url` and `reject_url` → **open `approve_url` in the browser in front of them** → the execution finishes with `decision: approve`. In production the same two links reach the owner on the channel they choose. A change under 1,000 is approved at once; a delete always waits for the owner.
 4. **Anomaly alerts (4):** on 9 Nov: sales 82,475 = 3.4× a normal day → 🔴 alert.
 5. **Online order → invoice (S7):** send an order message → a draft invoice comes back with the deposit **on the invoice**, not as a treasury line. "The client didn't ask for this; we noticed it because it's the source of the 142,830."
 
 ## 5. The close + the ask (1 minute)
-> "What we need from you: 20 minutes to check 4 things: are the phones masked on purpose? Is there an API for the system? Is 1,000 EGP the right approval threshold? And who receives the Telegram?"
+> "What we need from you: 20 minutes to check 4 things: are the phones masked on purpose? Is there an API for the system? Is 1,000 EGP the right approval threshold? And where should the alerts go, and to whom?"
 
 ---
 
@@ -56,12 +56,12 @@ Run each one live with "Test workflow" (the Config is on demo dates):
 | Where's the classic RFM (scores 1–5)? | 323 of 326 customers bought once, so F is identical for everyone and the scores would be fake differentiation. We showed that openly and segmented on R × M + who still owes. |
 | Did you run it on PostgreSQL? | Yes, on PostgreSQL 16: the dump restored into an empty database, the trusted layer ran with no errors, and 10 headline numbers matched the Python/SQLite results (10/10). The next run is on their own server. |
 | Why isn't the order parsing AI? | So customer messages don't go to an outside service without your approval. It's ready to become AI once you agree. |
+| Who is "عميل تجريبي" in the collection list? | A customer in your own data literally named "test customer": 11 live invoices = 22,870 EGP (2.2% of sales), 7,425 of it still open. We didn't remove it, because that would be a guess about your business; it's question 5 for you. |
 | Does the system write to our database? | No. Everything is read-only, and creating the invoice stays switched off until you give an API. |
 
 ## Before the rehearsal (checklist)
-- [ ] Change the Telegram credential in the 5 workflows from the personal account to a test bot, then to the client's bot at delivery.
-- [ ] Put `chat_id` for the test chat in Config.
-- [ ] Rehearse Approve in the maker-checker (it's the only part that hasn't been tested yet).
+- [ ] No bot for the demo: `chat_id` stays empty in every Config, so the workflows log their message and send nothing. The channel is chosen with the client (question 4).
+- [ ] Approve / Reject in the maker-checker: tested 30 Nov without a bot (request → `approve_url` → `decision: approve`, and the same for reject).
 - [ ] Open `dashboard.html` by double-click with the internet off: it must show the analysis read-only.
 - [ ] Set the three PINs once: `python app/server.py set-pin owner`, then `admin`, then `online_rep` (nothing is echoed).
 - [ ] `python app/server.py`, open http://127.0.0.1:8765, sign in as the owner and click through today's work once; then sign in as the online rep to show they see only the collection queue. Clear the decisions after the rehearsal.
@@ -69,4 +69,4 @@ Run each one live with "Test workflow" (the Config is on demo dates):
 
 ## A message to the client after the demo
 > Hello, thank you for the data. In six weeks we found 142,830 EGP collected with no invoice, 122,226 still owed by customers, and cost known for only 46% of sales. We prepared a dashboard and a set of automations that address this.
-> Could we have 20 minutes this week to confirm 4 points before we finalise things? (1) Are the phone numbers in the export masked on purpose? (2) Is there an API for the system to create an invoice and a payment? (3) Is 1,000 EGP the right threshold for the owner's approval of an edit? (4) Who should receive the alerts?
+> Could we have 20 minutes this week to confirm 5 points before we finalise things? (1) Are the phone numbers in the export masked on purpose? (2) Is there an API for the system to create an invoice and a payment? (3) Is 1,000 EGP the right threshold for the owner's approval of an edit? (4) Where should the alerts go (Telegram, WhatsApp or email), and to whom? (5) The customer named "عميل تجريبي" (test customer) has 11 live invoices = 22,870 EGP: are these test invoices or real sales?

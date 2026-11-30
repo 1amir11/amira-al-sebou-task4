@@ -173,7 +173,7 @@
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ status: \"pending_owner\", request_id: $execution.id, why: $json.why }) }}",
+        "responseBody": "={{ JSON.stringify({ status: \"pending_owner\", request_id: $execution.id, why: $json.why, approve_url: $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'decision=approve', reject_url: $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'decision=reject' }) }}",
         "options": {
           "responseCode": 202
         }
@@ -192,7 +192,7 @@
         "resource": "message",
         "operation": "sendMessage",
         "chatId": "={{ $('Config').first().json.chat_id }}",
-        "text": "=<b>Approval needed</b>\n{{ $('Apply the rule').first().json.user || \"Someone\" }} wants to: {{ $('Apply the rule').first().json.action.replace(/_/g, \" \") }} #{{ $('Apply the rule').first().json.entity_id }}\nMoney: {{ $('Apply the rule').first().json.amount_before }} → {{ $('Apply the rule').first().json.amount_after }} EGP (change {{ $('Apply the rule').first().json.change_egp }}, {{ $('Apply the rule').first().json.why }})\nReason: {{ $('Apply the rule').first().json.reason || \"none given\" }}\n\n<a href=\"{{ $execution.resumeUrl }}?decision=approve\">✅ Approve</a>     <a href=\"{{ $execution.resumeUrl }}?decision=reject\">❌ Reject</a>\nNo answer in 24h = rejected.",
+        "text": "=<b>Approval needed</b>\n{{ $('Apply the rule').first().json.user || \"Someone\" }} wants to: {{ $('Apply the rule').first().json.action.replace(/_/g, \" \") }} #{{ $('Apply the rule').first().json.entity_id }}\nMoney: {{ $('Apply the rule').first().json.amount_before }} → {{ $('Apply the rule').first().json.amount_after }} EGP (change {{ $('Apply the rule').first().json.change_egp }}, {{ $('Apply the rule').first().json.why }})\nReason: {{ $('Apply the rule').first().json.reason || \"none given\" }}\n\n<a href=\"{{ $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') }}decision=approve\">✅ Approve</a>     <a href=\"{{ $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') }}decision=reject\">❌ Reject</a>\nNo answer in 24h = rejected.",
         "additionalFields": {
           "parse_mode": "HTML",
           "appendAttribution": false,

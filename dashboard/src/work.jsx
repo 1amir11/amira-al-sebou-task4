@@ -10,7 +10,9 @@ export const useOps = () => useContext(OpsCtx) || {};
 const LIVE = typeof location !== "undefined" && location.protocol.startsWith("http");
 const AS_OF = "2026-11-21"; // last day in the data, so the demo matches the analysis
 const plus = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-const p1 = (v) => `${(100 * v).toFixed(1)}%`;
+// toFixed alone rounds 46.05 down to 46.0 (floating point), so round half up first.
+const r1 = (x) => (Math.round(x * 10 + 1e-7) / 10).toFixed(1);
+const p1 = (v) => `${r1(100 * v)}%`;
 const ddmm = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : "");
 const stamp = (s) => { if (!s) return ""; const d = new Date(s); return d.toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }); };
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } } };
@@ -213,7 +215,7 @@ export function Progress() {
   const spec = [
     ["P5", say("Owed by customers", "فلوس عند العملاء"), egp, true],
     ["P2", say("Money with no invoice, unexplained", "فلوس من غير فاتورة مش متفسّرة"), egp, true],
-    ["P8", say("Revenue with a known cost", "إيراد تكلفته معروفة"), (v) => `${v.toFixed(1)}%`, false],
+    ["P8", say("Revenue with a known cost", "إيراد تكلفته معروفة"), (v) => `${r1(v)}%`, false],
     ["P3", say("Money edits not reviewed", "تعديلات فلوس مش متراجعة"), fmt, true],
     ["P9", say("Product names to review", "أسماء منتجات للمراجعة"), fmt, true],
   ];
