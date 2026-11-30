@@ -1,0 +1,619 @@
+{
+  "name": "Amira · 2 · Maker-checker for money edits",
+  "nodes": [
+    {
+      "id": "9810fff6-f5df-4c33-b732-b01c01941b90",
+      "name": "Request a money change",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "amira-money-change",
+        "responseMode": "responseNode"
+      },
+      "webhookId": "1fc9814f-d268-41dc-b704-ecd4564fc381"
+    },
+    {
+      "id": "552a01e9-d5ae-4ad1-a749-2c7387e29ce3",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "chat_id",
+              "name": "chat_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "approval_threshold_egp",
+              "name": "approval_threshold_egp",
+              "value": "1000",
+              "type": "string"
+            },
+            {
+              "id": "window_end",
+              "name": "window_end",
+              "value": "2026-10-31T00:00:00+02:00",
+              "type": "string"
+            },
+            {
+              "id": "window_label",
+              "name": "window_label",
+              "value": "30 Oct 2026 (demo window)",
+              "type": "string"
+            },
+            {
+              "id": "source",
+              "name": "source",
+              "value": "={{ $('Request a money change').isExecuted ? 'request' : 'scan' }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "453fe546-3b73-4c27-99fc-3ad2e15ceebf",
+      "name": "Every night 23:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 23,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "74a0b3ae-6bfa-445e-b527-ae8503332803",
+      "name": "Approval request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.source }}",
+              "rightValue": "request",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "99ed74f8-8563-4019-98a1-c9dcad91e182",
+      "name": "Apply the rule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        224
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Maker-checker rule (P3). Same money actions as the analysis (30_discovery_treasury.py).\n// needs_approval = any delete/cancel, or a money change at or above the threshold (Config).\nconst cfg = $('Config').first().json;\nconst b = $('Request a money change').first().json.body ?? {};\nconst limit = Number(cfg.approval_threshold_egp);\nconst action = String(b.action || '').trim();\nconst before = Number(b.amount_before ?? 0), after = Number(b.amount_after ?? b.amount ?? 0);\nconst isRemoval = /_deleted$|_cancelled$/.test(action);\nconst change = isRemoval ? Math.abs(after || before) : Math.abs(after - before);\nconst known = /^(treasury_addition|payment|expense|partner_transaction|invoice)_(updated|deleted|cancelled)$/.test(action);\nconst needs = !known || isRemoval || change >= limit;\nreturn [{ json: {\n  action, entity_id: String(b.entity_id ?? ''), user: String(b.user ?? ''), reason: String(b.reason ?? ''),\n  amount_before: before, amount_after: after, change_egp: Math.round(change * 100) / 100,\n  needs_approval: needs,\n  why: !known ? 'unknown action type' : isRemoval ? 'delete / cancel' : change >= limit ? `change ≥ ${limit} EGP` : `change < ${limit} EGP`,\n} }];\n"
+      }
+    },
+    {
+      "id": "324abea7-6c6f-4a9c-9686-6f36848d1fcd",
+      "name": "Needs the owner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        224
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.needs_approval }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "67b64ba6-b327-424b-82fb-f51b9f122cf6",
+      "name": "Reply: waiting for owner",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1168,
+        128
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"pending_owner\", request_id: $execution.id, why: $json.why }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "a69377e0-2087-4a88-9afe-bee8954a6dee",
+      "name": "Ask the owner",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1392,
+        128
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Config').first().json.chat_id }}",
+        "text": "=<b>Approval needed</b>\n{{ $('Apply the rule').first().json.user || \"Someone\" }} wants to: {{ $('Apply the rule').first().json.action.replace(/_/g, \" \") }} #{{ $('Apply the rule').first().json.entity_id }}\nMoney: {{ $('Apply the rule').first().json.amount_before }} → {{ $('Apply the rule').first().json.amount_after }} EGP (change {{ $('Apply the rule').first().json.change_egp }}, {{ $('Apply the rule').first().json.why }})\nReason: {{ $('Apply the rule').first().json.reason || \"none given\" }}\n\n<a href=\"{{ $execution.resumeUrl }}?decision=approve\">✅ Approve</a>     <a href=\"{{ $execution.resumeUrl }}?decision=reject\">❌ Reject</a>\nNo answer in 24h = rejected.",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "65cdeb58-654e-49d3-80ff-eae39bd227b5",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Amira Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "652bf880-65ec-4de7-9ca5-2c1f3b2eabf5",
+      "name": "Wait for Approve / Reject",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1616,
+        128
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "GET",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 24,
+        "resumeUnit": "hours",
+        "options": {
+          "ignoreBots": true
+        }
+      },
+      "webhookId": "96c0b559-15fb-457e-a978-9117c80e1d12"
+    },
+    {
+      "id": "bc7dd309-56f3-4942-8265-c4027fc96ff3",
+      "name": "Read the decision",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1840,
+        128
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "decision",
+              "name": "decision",
+              "value": "={{ ['approve', 'reject'].includes($json.query?.decision) ? $json.query.decision : 'expired' }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ebf7b397-29b9-4f01-9e59-c341dcdc64d2",
+      "name": "Post the decision",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2064,
+        128
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Config').first().json.chat_id }}",
+        "text": "=<b>{{ $json.decision === \"approve\" ? \"✅ Approved\" : \"❌ Not approved\" }}</b>: {{ $('Apply the rule').first().json.action.replace(/_/g, \" \") }} #{{ $('Apply the rule').first().json.entity_id }} ({{ $('Apply the rule').first().json.change_egp }} EGP){{ $json.decision === \"expired\" ? \" · no answer in 24h\" : \"\" }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "a8698e76-86e4-40fe-824f-1d4dc385f734",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Amira Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "42cb296c-3dc6-4f8b-b261-48575af693ae",
+      "name": "Reply: approved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1168,
+        320
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"approved_auto\", why: $json.why, change_egp: $json.change_egp }) }}"
+      }
+    },
+    {
+      "id": "d141a7f9-d199-4b22-a249-79c5c21fd0cd",
+      "name": "Money edits, last 24h, not approved",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        720,
+        416
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.action, a.user_id, a.created_at, a.details::text AS details\nFROM public.audit_logs a\nWHERE a.action IN ('treasury_addition_deleted','treasury_addition_updated','payment_deleted','payment_updated','expense_deleted','expense_updated','partner_transaction_deleted','partner_transaction_updated','invoice_deleted','invoice_cancelled')\n  AND a.created_at >= COALESCE(NULLIF($1, '')::timestamptz, now()) - INTERVAL '1 day'\n  AND a.created_at <  COALESCE(NULLIF($1, '')::timestamptz, now())\n  AND NOT EXISTS (SELECT 1 FROM public.approval_requests r\n                  WHERE r.entity_type = a.entity_type AND r.entity_id::text = a.entity_id::text AND r.status = 'APPROVED')\nORDER BY a.created_at;",
+        "options": {
+          "queryReplacement": "={{ $('Config').first().json.window_end }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Amira trusted DB (read-only)"
+        }
+      }
+    },
+    {
+      "id": "1c6bba3b-214c-420f-8281-e38af0a4403e",
+      "name": "Flag what needed the owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        416
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Nightly detective check: money edits in the last 24h that have no APPROVED request.\nconst cfg = $('Config').first().json;\nconst limit = Number(cfg.approval_threshold_egp);\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst egp = (v) => Math.round(Number(v)).toLocaleString('en-US');\nconst rows = $input.all().map((i) => i.json).filter((r) => r.action);\nconst edits = rows.map((r) => {\n  const d = typeof r.details === 'string' ? JSON.parse(r.details || '{}') : (r.details || {});\n  const removal = /_deleted$|_cancelled$/.test(r.action);\n  const delta = r.action.endsWith('_updated') && d.before\n    ? Number(d.after?.amount ?? 0) - Number(d.before?.amount ?? 0)\n    : Number(d.amount ?? d.total ?? d.paid_amount ?? 0);\n  return { action: r.action, user: `User ${r.user_id}`, at: String(r.created_at).slice(0, 16), egp: delta,\n           reason: typeof d.reason === 'string' ? d.reason : '', flagged: removal || Math.abs(delta) >= limit };\n}).filter((e) => e.egp !== 0);\nconst flagged = edits.filter((e) => e.flagged);\nconst byUser = {};\nfor (const e of edits) byUser[e.user] = (byUser[e.user] || 0) + 1;\nconst lines = [\n  `<b>Money edits without approval · ${esc(cfg.window_label)}</b>`,\n  `${edits.length} edits/deletes changed money (${egp(edits.reduce((s, e) => s + Math.abs(e.egp), 0))} EGP). ${flagged.length} should have gone to the owner first.`,\n  `By user: ${Object.entries(byUser).sort((a, b) => b[1] - a[1]).map(([u, n]) => `${u} ${n}`).join(' · ')}`,\n  '',\n  ...flagged.slice(0, 12).map((e) => `⚠️ ${esc(e.at)} · ${esc(e.user)} · ${esc(e.action.replace(/_/g, ' '))} · ${egp(e.egp)} EGP${e.reason ? ' · ' + esc(e.reason.slice(0, 40)) : ''}`),\n  flagged.length > 12 ? `…and ${flagged.length - 12} more` : '',\n].filter((l) => l !== '');\nreturn [{ json: { edits: edits.length, flagged: flagged.length, by_user: byUser, summary: lines.join('\\n').slice(0, 3900), items: flagged } }];\n"
+      }
+    },
+    {
+      "id": "e175710d-172b-47ab-a93f-9982f4ef6fbe",
+      "name": "Anything to report?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        416
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Config').first().json.chat_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ $json.flagged }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "4dc60a1c-43a4-42a8-9be2-7531cb8134d0",
+      "name": "Send nightly report",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1392,
+        320
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Config').first().json.chat_id }}",
+        "text": "={{ $json.summary }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "6cc2956b-78bb-4bb9-9084-f22657c1744b",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Amira Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "7606a62b-8ef1-4105-ae79-3ec701c6c9c6",
+      "name": "Log only",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1392,
+        512
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sent",
+              "name": "sent",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "50f9647c-e741-474c-ae22-1837b6ffd701",
+      "name": "Sticky Note 2a4117f9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        848,
+        608
+      ],
+      "parameters": {
+        "content": "## Maker-checker for money edits (App 4 · P3)\n**1. Before an edit (preventive).** The shop system POSTs every money edit to `amira-money-change`:\n{action, entity_id, amount_before, amount_after, user, reason}\n- Under the threshold → auto-approved at once.\n- A delete or cancel, or a change ≥ threshold → the owner gets Approve / Reject links. No answer in 24h = rejected.\n\n**2. Every night 23:00 (detective).** Lists money edits from the last 24h that have no APPROVED request in approval_requests.\n\nThreshold = 1,000 EGP (from the solution design; the owner can change it in Config).\nRead-only on the database.",
+        "color": 4,
+        "width": 460,
+        "height": 380
+      }
+    }
+  ],
+  "connections": {
+    "Request a money change": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Approval request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every night 23:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval request?": {
+      "main": [
+        [
+          {
+            "node": "Apply the rule",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Money edits, last 24h, not approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply the rule": {
+      "main": [
+        [
+          {
+            "node": "Needs the owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs the owner?": {
+      "main": [
+        [
+          {
+            "node": "Reply: waiting for owner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply: approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply: waiting for owner": {
+      "main": [
+        [
+          {
+            "node": "Ask the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the owner": {
+      "main": [
+        [
+          {
+            "node": "Wait for Approve / Reject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Approve / Reject": {
+      "main": [
+        [
+          {
+            "node": "Read the decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the decision": {
+      "main": [
+        [
+          {
+            "node": "Post the decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Money edits, last 24h, not approved": {
+      "main": [
+        [
+          {
+            "node": "Flag what needed the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flag what needed the owner": {
+      "main": [
+        [
+          {
+            "node": "Anything to report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to report?": {
+      "main": [
+        [
+          {
+            "node": "Send nightly report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "source": "HVIA Task 4 · Amira Al Sebou",
+    "exported_from_id": "kex4BRtIwtuiXiS2",
+    "versionId": "734d1604-2ad9-4688-b6bb-5d4bf487ce54"
+  }
+}

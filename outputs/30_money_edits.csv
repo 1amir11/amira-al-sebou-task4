@@ -1,0 +1,219 @@
+action,user_id,at,egp,reason
+expense_updated,3,2026-10-09 10:58:36.578833+00,900.0,
+expense_deleted,3,2026-10-09 10:58:57.443998+00,1000.0,عمار شراء تل
+invoice_cancelled,3,2026-10-09 11:40:38.201742+00,1000.0,بعلم حسام
+payment_deleted,1,2026-10-09 13:43:40.589809+00,500.0,
+payment_deleted,1,2026-10-09 13:43:50.048221+00,500.0,
+expense_deleted,1,2026-10-09 14:04:26.598792+00,100.0,مسحوبات حس
+payment_updated,1,2026-10-09 14:13:28.565017+00,0.0,
+expense_updated,1,2026-10-09 15:45:44.968871+00,0.0,
+payment_deleted,1,2026-10-09 15:55:29.740204+00,1000.0,
+invoice_cancelled,3,2026-10-09 16:46:44.184321+00,0.0,بعلم حسام
+expense_updated,1,2026-10-09 17:20:36.040234+00,0.0,
+expense_updated,3,2026-10-10 17:36:39.706475+00,4500.0,
+expense_updated,3,2026-10-10 17:37:45.801925+00,1000.0,
+expense_updated,3,2026-10-10 17:38:13.907447+00,200.0,
+invoice_cancelled,3,2026-10-10 18:09:41.472652+00,200.0,بعلم حسام
+expense_updated,3,2026-10-10 18:20:04.914018+00,300.0,
+invoice_cancelled,3,2026-10-11 11:40:42.664775+00,1500.0,بعلم حسام
+expense_deleted,3,2026-10-11 12:00:16.322502+00,5590.0,عجز يوم 11/10
+invoice_cancelled,3,2026-10-11 12:49:45.737554+00,5000.0,بعلم حسام
+payment_deleted,1,2026-10-11 12:57:54.296279+00,5000.0,
+expense_updated,3,2026-10-12 15:24:23.738306+00,50.0,
+partner_transaction_deleted,3,2026-10-12 15:56:47.549286+00,5000.0,
+treasury_addition_updated,3,2026-10-12 16:21:13.763949+00,0.0,
+invoice_cancelled,3,2026-10-14 13:21:23.983185+00,500.0,بعلم التوني 
+expense_updated,3,2026-10-14 13:26:54.672541+00,-500.0,
+expense_updated,3,2026-10-14 13:27:24.962066+00,500.0,
+payment_deleted,1,2026-10-14 13:43:17.147226+00,500.0,
+expense_updated,3,2026-10-14 13:44:12.828425+00,-500.0,
+invoice_cancelled,1,2026-10-14 18:32:27.183492+00,690.0,بعلم حسام 
+payment_updated,1,2026-10-14 18:33:07.905241+00,0.0,
+payment_deleted,1,2026-10-14 18:34:31.063002+00,690.0,
+treasury_addition_deleted,3,2026-10-15 14:35:25.229822+00,650.0,تول رقاصه (فارس)
+expense_updated,3,2026-10-15 14:56:47.918731+00,-115.0,
+payment_deleted,1,2026-10-15 16:26:37.74169+00,1850.0,
+invoice_cancelled,3,2026-10-15 16:27:14.556328+00,0.0,بعلم توني 
+expense_updated,1,2026-10-16 17:29:11.057394+00,0.0,
+expense_updated,1,2026-10-16 17:29:37.000571+00,0.0,
+expense_updated,1,2026-10-16 17:30:07.959313+00,0.0,
+expense_updated,1,2026-10-16 17:30:26.367271+00,0.0,
+expense_updated,1,2026-10-16 17:30:34.178796+00,0.0,
+expense_updated,1,2026-10-16 17:30:56.380026+00,0.0,
+expense_updated,1,2026-10-16 17:31:25.714418+00,0.0,
+expense_updated,1,2026-10-16 17:31:32.91712+00,0.0,
+invoice_cancelled,3,2026-10-16 18:44:07.351855+00,600.0,بعلم حسام
+treasury_addition_updated,3,2026-10-17 11:19:08.604375+00,-100.0,
+expense_updated,3,2026-10-20 12:10:14.513782+00,0.0,
+expense_updated,3,2026-10-21 16:09:03.31766+00,-400.0,
+expense_updated,3,2026-10-22 11:52:51.89847+00,-140.0,
+expense_updated,3,2026-10-22 12:01:56.666174+00,0.0,
+invoice_cancelled,3,2026-10-23 11:29:17.114863+00,440.0,بعلم توني
+payment_updated,1,2026-10-23 11:31:59.590037+00,0.0,
+payment_updated,1,2026-10-23 11:32:55.582077+00,0.0,
+payment_updated,1,2026-10-23 11:33:27.449403+00,0.0,
+payment_deleted,1,2026-10-23 11:34:01.389423+00,440.0,
+treasury_addition_deleted,3,2026-10-23 12:50:51.27472+00,200.0,زياده
+expense_updated,3,2026-10-23 13:02:03.391971+00,20.0,
+expense_updated,3,2026-10-23 13:02:13.877833+00,-1110.0,
+treasury_addition_updated,3,2026-10-23 16:18:35.487022+00,370.0,
+treasury_addition_deleted,3,2026-10-24 11:00:29.634876+00,2100.0,باقي اوردر ياسين
+treasury_addition_deleted,3,2026-10-24 11:02:33.392745+00,4000.0,باقي اوردر فهد خلف
+treasury_addition_deleted,3,2026-10-24 11:02:42.529116+00,900.0,من باقي حساب اوردر ليان
+treasury_addition_deleted,3,2026-10-24 11:08:09.204195+00,650.0,باقي اوردر مؤمن محمد
+treasury_addition_deleted,3,2026-10-24 11:08:30.52952+00,2000.0,باقي اوردر ب اسم لين
+treasury_addition_deleted,3,2026-10-24 11:08:40.645952+00,1500.0,باقي اوردر سفيان
+treasury_addition_deleted,3,2026-10-24 11:09:07.319667+00,50.0,باقي اوردر ب اسم كيان مصطفي
+treasury_addition_deleted,3,2026-10-24 11:09:21.314829+00,600.0,باقي اوردر ب اسم جيلان
+treasury_addition_deleted,3,2026-10-24 11:15:21.028886+00,14000.0,باقي اوردر
+expense_updated,3,2026-10-24 14:23:42.742831+00,-1900.0,
+treasury_addition_updated,3,2026-10-24 17:19:17.696921+00,130.0,
+treasury_addition_updated,3,2026-10-24 17:19:35.217271+00,0.0,
+treasury_addition_updated,3,2026-10-24 17:44:04.096694+00,100.0,
+invoice_cancelled,1,2026-10-26 11:04:40.117608+00,5000.0,بعلم توني 
+invoice_deleted,1,2026-10-26 11:21:48.916101+00,37050.0,
+treasury_addition_deleted,1,2026-10-26 11:59:25.066536+00,14150.0,باقي اوردر شريف 2
+payment_deleted,1,2026-10-26 12:05:30.565644+00,5000.0,
+treasury_addition_deleted,3,2026-10-26 12:17:39.24685+00,8850.0,زياده يوم 25/10
+expense_deleted,3,2026-10-26 12:19:02.610232+00,215.0,سولتب واقلام
+treasury_addition_updated,3,2026-10-26 12:22:19.843979+00,-515.0,
+partner_transaction_updated,3,2026-10-26 15:37:16.435001+00,600.0,
+expense_updated,3,2026-10-26 16:45:25.101428+00,-8900.0,
+treasury_addition_updated,3,2026-10-26 16:46:32.53821+00,0.0,
+payment_updated,1,2026-10-28 11:22:27.436375+00,0.0,
+treasury_addition_updated,3,2026-10-28 13:45:10.243787+00,10.0,
+expense_updated,3,2026-10-28 14:40:57.814955+00,-300.0,
+partner_transaction_updated,1,2026-10-28 16:50:28.141096+00,600.0,
+expense_updated,3,2026-10-29 10:46:30.948122+00,0.0,
+treasury_addition_updated,3,2026-10-29 17:16:13.588962+00,75.0,
+expense_updated,3,2026-10-29 17:52:40.422245+00,50.0,
+treasury_addition_updated,3,2026-10-29 17:54:35.971495+00,155.0,
+partner_transaction_updated,3,2026-10-30 12:05:06.687084+00,-11000.0,
+treasury_addition_deleted,3,2026-10-30 12:05:40.434347+00,2000.0,من مصطفي
+partner_transaction_updated,3,2026-10-30 13:19:43.03859+00,1000.0,
+expense_updated,3,2026-10-30 13:23:29.691539+00,50.0,
+expense_updated,3,2026-10-30 13:45:53.975841+00,0.0,
+treasury_addition_deleted,3,2026-10-30 13:48:49.99777+00,3050.0,باقي اوردر
+treasury_addition_updated,3,2026-10-30 13:53:29.155473+00,-640.0,
+treasury_addition_deleted,3,2026-10-30 14:07:00.930423+00,1440.0,زياده يوم 21/10
+treasury_addition_deleted,3,2026-10-30 14:07:06.142822+00,730.0,زياده يوم 24/10
+treasury_addition_updated,3,2026-10-30 14:07:39.806664+00,170.0,
+expense_updated,3,2026-10-30 14:19:14.878522+00,-20.0,
+treasury_addition_updated,3,2026-10-30 15:48:21.866457+00,2.0,
+treasury_addition_updated,3,2026-10-30 15:48:31.888111+00,-4.0,
+expense_updated,3,2026-10-30 15:55:13.272705+00,-140.0,
+treasury_addition_updated,3,2026-10-30 16:36:48.017871+00,405.0,
+treasury_addition_updated,3,2026-10-30 17:07:08.216114+00,-200.0,
+treasury_addition_updated,3,2026-10-30 18:32:43.765863+00,200.0,
+expense_updated,3,2026-10-30 19:00:12.223209+00,0.0,
+expense_updated,3,2026-10-30 19:07:51.296671+00,-10000.0,
+expense_updated,3,2026-10-30 19:08:36.329836+00,10000.0,
+expense_deleted,3,2026-10-30 19:11:28.609002+00,16300.0,القبض
+treasury_addition_updated,3,2026-10-30 19:12:12.963682+00,-200.0,
+expense_updated,3,2026-10-30 19:27:46.423014+00,0.0,
+expense_updated,3,2026-10-31 12:50:01.505737+00,-100.0,
+partner_transaction_updated,3,2026-10-31 13:07:45.208384+00,500.0,
+expense_updated,3,2026-10-31 17:03:06.298682+00,1100.0,
+expense_updated,3,2026-10-31 19:00:45.965376+00,10870.0,
+expense_updated,3,2026-10-31 19:32:04.870126+00,100.0,
+partner_transaction_updated,3,2026-11-02 11:53:56.589938+00,100.0,
+treasury_addition_updated,3,2026-11-02 11:54:25.622218+00,-150.0,
+expense_updated,3,2026-11-02 15:32:40.905697+00,-150.0,
+partner_transaction_updated,3,2026-11-02 15:35:11.382112+00,400.0,
+treasury_addition_updated,3,2026-11-02 18:18:26.761745+00,-50.0,
+treasury_addition_updated,3,2026-11-02 18:33:03.106954+00,190.0,
+treasury_addition_updated,3,2026-11-02 19:26:29.375932+00,65.0,
+treasury_addition_updated,3,2026-11-03 16:07:16.858002+00,-20.0,
+partner_transaction_updated,3,2026-11-03 16:07:46.920912+00,1000.0,
+expense_deleted,3,2026-11-04 12:13:33.56006+00,2500.0,قبض ندا اونلاين شهر كامل
+expense_deleted,3,2026-11-04 17:51:22.584713+00,275.0,زياده يوم 4/11
+treasury_addition_updated,3,2026-11-04 18:27:57.71362+00,450.0,
+expense_updated,3,2026-11-05 15:00:38.204278+00,0.0,
+treasury_addition_updated,3,2026-11-05 15:01:44.029645+00,90.0,
+expense_updated,3,2026-11-05 19:06:30.610219+00,0.0,
+expense_updated,3,2026-11-05 19:07:05.490036+00,0.0,
+partner_transaction_updated,3,2026-11-06 13:44:52.247988+00,1000.0,
+expense_deleted,3,2026-11-06 14:45:39.795518+00,1000.0,**
+treasury_addition_updated,3,2026-11-07 11:15:23.719168+00,-300.0,
+treasury_addition_deleted,3,2026-11-07 11:27:26.791819+00,600.0,نقديه
+treasury_addition_deleted,3,2026-11-07 11:27:32.626784+00,1050.0,فاتورة
+expense_updated,3,2026-11-07 13:36:29.947637+00,0.0,
+treasury_addition_updated,3,2026-11-07 14:22:16.136211+00,18500.0,
+treasury_addition_updated,3,2026-11-07 14:39:45.492635+00,0.0,
+treasury_addition_updated,3,2026-11-07 17:01:24.763984+00,40.0,
+partner_transaction_updated,3,2026-11-07 17:52:47.493397+00,-970.0,
+invoice_cancelled,1,2026-11-07 18:00:12.074425+00,1000.0,بعلم مصطفي
+payment_deleted,1,2026-11-07 18:00:58.915951+00,1000.0,
+treasury_addition_updated,3,2026-11-07 18:54:21.68983+00,150.0,
+partner_transaction_updated,3,2026-11-07 18:56:01.668886+00,1000.0,
+expense_updated,3,2026-11-07 19:00:05.035034+00,1200.0,
+expense_updated,3,2026-11-09 11:20:44.337669+00,0.0,
+treasury_addition_updated,3,2026-11-09 13:30:11.283493+00,100.0,
+treasury_addition_updated,3,2026-11-09 13:54:38.906017+00,-300.0,
+partner_transaction_updated,3,2026-11-09 16:38:34.391428+00,1000.0,
+treasury_addition_updated,3,2026-11-09 17:47:45.421218+00,1010.0,
+treasury_addition_updated,3,2026-11-09 17:48:42.198975+00,50.0,
+treasury_addition_updated,3,2026-11-09 18:23:54.812834+00,-85.0,
+treasury_addition_deleted,3,2026-11-11 11:22:10.34904+00,65.5,زياده
+treasury_addition_updated,3,2026-11-11 11:56:48.961504+00,-200.0,
+expense_updated,3,2026-11-11 12:10:37.283542+00,70.0,
+partner_transaction_deleted,3,2026-11-11 13:49:45.757008+00,600.0,
+partner_transaction_updated,3,2026-11-11 13:49:53.31952+00,600.0,
+expense_updated,3,2026-11-11 14:39:15.040327+00,-36000.0,
+treasury_addition_updated,3,2026-11-11 14:49:20.632312+00,-250.0,
+treasury_addition_deleted,3,2026-11-11 16:29:18.211052+00,150.0,زياده
+treasury_addition_updated,3,2026-11-11 16:29:31.460097+00,150.0,
+expense_updated,3,2026-11-11 17:41:47.047143+00,-20.0,
+payment_updated,1,2026-11-12 10:54:32.509465+00,0.0,
+treasury_addition_updated,3,2026-11-12 10:59:01.584517+00,-40.0,
+treasury_addition_updated,3,2026-11-12 13:09:41.277631+00,1.0,
+expense_deleted,3,2026-11-12 14:57:15.588352+00,950.0,تول جليتر
+treasury_addition_deleted,3,2026-11-12 15:46:08.798859+00,31800.0,دعم من مصطفي
+partner_transaction_deleted,3,2026-11-12 15:47:03.16477+00,31800.0,
+partner_transaction_deleted,3,2026-11-12 15:48:55.947654+00,25000.0,
+partner_transaction_deleted,3,2026-11-12 15:49:04.603546+00,5000.0,
+partner_transaction_deleted,3,2026-11-12 15:49:11.748705+00,1000.0,
+treasury_addition_deleted,3,2026-11-12 15:49:30.995129+00,31800.0,دعم من مصطفي
+partner_transaction_deleted,3,2026-11-12 15:50:23.011377+00,800.0,
+treasury_addition_deleted,3,2026-11-12 15:50:43.396255+00,800.0,دعم من مصطفي
+partner_transaction_deleted,3,2026-11-12 15:51:35.215074+00,14000.0,
+partner_transaction_deleted,3,2026-11-12 15:51:50.85397+00,5000.0,
+treasury_addition_deleted,3,2026-11-12 15:54:29.264033+00,4000.0,دعم من مصطفي حساب حسام مصنع
+treasury_addition_deleted,3,2026-11-12 15:55:09.795212+00,2200.0,من حساب حسام وخالد مصنع مصطفي
+expense_updated,3,2026-11-12 19:53:37.567296+00,-330.0,
+treasury_addition_updated,3,2026-11-12 19:59:49.254453+00,-375.0,
+treasury_addition_updated,3,2026-11-13 11:07:57.678946+00,20.0,
+expense_updated,3,2026-11-13 11:42:20.55321+00,-100.0,
+expense_updated,3,2026-11-14 10:59:52.371538+00,0.0,
+expense_updated,3,2026-11-14 14:28:17.122753+00,-100.0,
+partner_transaction_updated,3,2026-11-14 16:11:34.095158+00,1000.0,
+partner_transaction_updated,3,2026-11-14 16:48:16.384314+00,-1000.0,
+expense_updated,3,2026-11-14 16:50:45.191445+00,50.0,
+expense_updated,3,2026-11-14 17:17:02.078168+00,14100.0,
+expense_updated,3,2026-11-14 17:18:55.264858+00,-1210.0,
+expense_updated,3,2026-11-14 17:19:58.464836+00,1060.0,
+expense_updated,3,2026-11-14 17:20:23.61907+00,30.0,
+partner_transaction_updated,3,2026-11-14 18:17:08.504622+00,400.0,
+payment_updated,1,2026-11-14 18:21:55.578917+00,0.0,
+partner_transaction_updated,3,2026-11-16 19:23:40.757172+00,500.0,
+partner_transaction_updated,3,2026-11-17 14:11:01.532286+00,1000.0,
+expense_updated,3,2026-11-17 14:21:46.221762+00,50.0,
+expense_updated,3,2026-11-18 16:00:51.65386+00,0.0,
+partner_transaction_updated,3,2026-11-18 17:07:18.544278+00,600.0,
+partner_transaction_updated,3,2026-11-18 18:42:33.604997+00,400.0,
+treasury_addition_updated,3,2026-11-19 11:53:33.274786+00,5.0,
+partner_transaction_updated,3,2026-11-19 12:42:43.954203+00,800.0,
+partner_transaction_updated,3,2026-11-19 12:45:11.64156+00,-40.0,
+payment_updated,1,2026-11-19 13:41:52.363806+00,0.0,
+expense_updated,3,2026-11-20 15:59:02.757464+00,-100.0,
+payment_deleted,1,2026-11-20 19:03:19.227433+00,200.0,
+invoice_cancelled,1,2026-11-20 19:03:57.644726+00,0.0,بعلم توني 
+expense_deleted,3,2026-11-21 10:54:21.123065+00,18100.0,فلوس القبض
+treasury_addition_updated,3,2026-11-21 11:23:14.990435+00,2.0,
+treasury_addition_updated,3,2026-11-21 16:38:38.512828+00,-100.0,
+payment_deleted,1,2026-11-21 16:55:27.197871+00,400.0,
+expense_updated,3,2026-11-21 16:56:29.06537+00,0.0,
+expense_deleted,3,2026-11-21 16:57:08.548755+00,1000.0,توني
+expense_updated,3,2026-11-21 18:11:39.899474+00,200.0,
+treasury_addition_updated,3,2026-11-21 18:36:18.184221+00,100.0,
+expense_updated,3,2026-11-21 18:57:53.257717+00,200.0,

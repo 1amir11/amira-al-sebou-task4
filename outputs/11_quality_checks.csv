@@ -1,0 +1,62 @@
+check_id,area,rule,n_total,n_fail,pct_fail,examples
+A-invoices-pk,grain,invoices.id is unique,409,0,0.0,
+A-invoice_items-pk,grain,invoice_items.id is unique,1213,0,0.0,
+A-payments-pk,grain,payments.id is unique,571,0,0.0,
+A-products-pk,grain,products.id is unique,461,0,0.0,
+A-customers-pk,grain,customers.id is unique,335,0,0.0,
+A-inv-number,grain,invoices.number is unique,409,0,0.0,[]
+A-receipt,grain,payments.receipt_number is unique,571,0,0.0,[]
+B-item-inv,cross-table,invoice_items.invoice_id exists in invoices,1213,0,0.0,[]
+B-item-prod,cross-table,invoice_items.product_id exists in products,889,0,0.0,[]
+B-pay-inv,cross-table,payments.invoice_id exists in invoices,571,0,0.0,[]
+B-inv-cust,cross-table,invoices.customer_id exists in customers,409,0,0.0,[]
+B-inv-sp,cross-table,invoices.sales_person_id exists in sales_people,409,0,0.0,[]
+B-inv-noitems,cross-table,every invoice has >= 1 item,409,0,0.0,[]
+B-inv-nocust,completeness,invoice has a customer_id,409,0,0.0,
+C-line,arithmetic,line_total = quantity x unit_sale_price,1213,0,0.0,[]
+C-subtotal,arithmetic,subtotal = sum(line_total),409,0,0.0,[]
+C-total,arithmetic,total = subtotal - discount + shipping,409,0,0.0,[]
+C-paid,cross-table,paid_amount = sum(payments),409,0,0.0,[]
+C-remaining,arithmetic,remaining = total - paid,409,0,0.0,[]
+C-paystatus,consistency,payment_status matches paid/remaining,409,1,0.2,"[['INV-20261009-00001', 'UNPAID', 0.0, 0.0]]"
+C-overpaid,validity,paid_amount <= total,409,0,0.0,
+C-disc-gt,validity,discount_amount <= subtotal,409,0,0.0,
+D-qty,validity,quantity > 0,1213,0,0.0,[]
+D-price0,validity,unit_sale_price > 0,1213,3,0.2,
+D-cost-null,completeness,unit_cost_price present,1213,0,0.0,
+D-below-cost,validity,unit_sale_price >= unit_cost_price (line),1213,14,1.2,"[['شيكولاته', 125.0, 170.0], ['ملون', 50.0, 55.0], ['حمص', 70.0, 125.0]]"
+D-prod-neg-margin,validity,product sale_price >= cost_price,461,63,13.7,"[['عرض ال 30شنطه يد مربع لبني +اشكال كونكريت', 27.52, 34.46], ['عرض ال 30 اشكال كونكريت لون الشنط لبني', 22.74, 29.93], ['عرض التلاتين شنطه يد مربع 50ابيض +50لبني +كونكريت سكريه +تمريه+فاظه اكس +فاظه عاديه', 36.23, 36.46]]"
+D-prod-zero,validity,product sale_price > 0,461,32,6.9,
+D-pay-amt,validity,payment amount > 0,571,0,0.0,
+D-expenses-amt,validity,expenses.amount > 0,363,0,0.0,
+D-treasury_additions-amt,validity,treasury_additions.amount > 0,115,11,9.6,
+D-partner_transactions-amt,validity,partner_transactions.amount > 0,79,0,0.0,
+E-pay-before-inv,consistency,payment paid_at >= invoice created_at,571,0,0.0,[]
+E-cancel,consistency,status=CANCELLED <=> cancelled_at set,409,0,0.0,
+E-cancel-paid,consistency,cancelled invoice has no money kept (paid_amount = 0),13,3,23.1,"[['INV-20261012-00039', 1480.0, 600.0], ['INV-20261010-00021', 200.0, 200.0], ['INV-20261009-00005', 3500.0, 1500.0]]"
+F-cust-phone,duplicates,"customer phone unique (digits, last 10)",320,62,19.4,"[['18', 'N/A'], ['32', 'null'], ['35', 'N/A'], ['52', 'N/A'], ['66', 'null'], ['72', 'N/A']]"
+F-cust-name,duplicates,customer name unique after Arabic normalisation,331,329,99.4,
+F-cust-phone-null,completeness,customer has phone,335,15,4.5,
+F-prod-name,duplicates,product name unique after Arabic normalisation,461,4,0.9,"['طارة كبيرة', 'طاره كبيره', 'عرض الشخلعه', 'عرض الشخلعه']"
+F-prod-name-raw,duplicates,product name unique (raw text),461,2,0.4,
+F-prod-sku,duplicates,product sku unique,461,0,0.0,
+F-sp-name,duplicates,sales_people name unique after normalisation,6,2,33.3,"[['6', 'أميره السبوع', 't'], ['5', 'أميره السبوع ', 'f']]"
+F-prod-ws,text,product name has no leading/trailing spaces,461,0,0.0,
+G-manual,catalog-link,invoice item chosen from catalog (manual_product = f),1213,1200,98.9,
+G-noprod,catalog-link,invoice item linked to a product_id,1213,324,26.7,
+G-price-vs-catalog,catalog-link,linked item sold at current catalog price,889,889,100.0,
+G-cost-vs-catalog,catalog-link,linked item cost = current catalog cost,889,889,100.0,
+G-cost0,catalog-link,"unit_cost_price = 0 only where product_id is missing (cost unknown, not free)",324,0,0.0,cost0=324 no_product=324
+F-cust-phone-fake,completeness,customer phone is a real-looking number,335,335,100.0,
+F-cust-names,completeness,customer names are distinct people (distinct names / customers),335,274,81.8,61 distinct names for 335 customers
+G-review-pending,catalog-link,item price_review_status not pending,1213,141,11.6,
+H-gap-payments,lineage,payments: missing ids (23) explained by audit 'payment_deleted' (12),23,11,47.8,max_id=594 rows=571 gaps=23 audit_deleted=12
+H-gap-expenses,lineage,expenses: missing ids (11) explained by audit 'expense_deleted' (11),11,0,0.0,max_id=374 rows=363 gaps=11 audit_deleted=11
+H-gap-treasury_additions,lineage,treasury_additions: missing ids (26) explained by audit 'treasury_addition_deleted' (26),26,0,0.0,max_id=141 rows=115 gaps=26 audit_deleted=26
+H-gap-partner_transactions,lineage,partner_transactions: missing ids (9) explained by audit 'partner_transaction_deleted' (9),9,0,0.0,max_id=88 rows=79 gaps=9 audit_deleted=9
+H-gap-invoices,lineage,invoices: missing ids (11) explained by audit 'None' (0),11,11,100.0,max_id=420 rows=409 gaps=11 audit_deleted=0
+H-gap-customers,lineage,customers: missing ids (14) explained by audit 'None' (0),14,14,100.0,max_id=349 rows=335 gaps=14 audit_deleted=0
+H-inv-created,lineage,audit invoice_created = invoice rows + invoice_deleted,410,0,0.0,
+H-pay-explained,lineage,missing payment ids = audit deletes + rollback block (409-418) + cascade of deleted invoice 110,23,1,4.3,"deleted=[1, 2, 11, 31, 69, 77, 89, 124, 182, 400, 532, 580] rollback=[409, 410, 411, 412, 413, 414, 415, 416, 417, 418] other=[121]"
+T-outlier,validity,"treasury addition < 1,000,000 EGP",115,3,2.6,"[['34', 1000000.0, 'باقي اوردر ب اسم يحي'], ['74', 1000000.0, 'باقي اوردر يونس'], ['112', 1000000.0, 'باقي اوردر اليانو']]"
+T-unlinked,cross-table,money collected for an order is linked to an invoice (treasury_additions has no invoice_id),115,69,60.0,"69 rows = 124,946.56 EGP vs open receivables 122,226.72 EGP"

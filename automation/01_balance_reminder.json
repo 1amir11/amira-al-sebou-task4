@@ -1,0 +1,324 @@
+{
+  "name": "Amira · 1 · Balance reminder (day 3 / 7 / 14)",
+  "nodes": [
+    {
+      "id": "5f71a8b4-c6cd-412d-a0b1-507e71dc790d",
+      "name": "Every day 10:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 10,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4a6d8ccf-40a2-4ffd-afd5-c64febc9a57b",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "chat_id",
+              "name": "chat_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "as_of",
+              "name": "as_of",
+              "value": "2026-11-21T23:59:00+02:00",
+              "type": "string"
+            },
+            {
+              "id": "as_of_label",
+              "name": "as_of_label",
+              "value": "21 Nov 2026",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1103207e-fe84-4c3f-9b95-3f12fdaed7c5",
+      "name": "Run now (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "amira-balance-reminder"
+      },
+      "webhookId": "4f599ed8-1597-4cab-88d7-88f6be106e5a"
+    },
+    {
+      "id": "79119a9e-0a32-4def-afc1-3775f617acdc",
+      "name": "Collection queue (Action Center)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        496,
+        224
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Action Center queue: only invoices that still need a step (no promise, dispute or collected decision).\n-- requested = the owner pressed \"remind\" in the Action Center and it was not sent yet.\n-- The age is computed in the view (as of the data cutoff for the demo; current_date when live).\nSELECT q.invoice_id, q.number, q.rep, q.total, q.open_balance, q.customer_name AS customer, c.phone,\n       q.age_days, q.stage, (q.last_action = 'remind' AND q.reminder_sent_at IS NULL) AS requested\nFROM ops.v_collection_queue q\nLEFT JOIN clean.customers c ON c.id = q.customer_id\nWHERE q.status = 'to_do'\nORDER BY q.age_days DESC;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Amira trusted DB (read-only)"
+        }
+      }
+    },
+    {
+      "id": "c5ea3df7-20c2-4a46-9432-b9776bafcbe5",
+      "name": "Sort by stage + draft messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        224
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Balance reminder, driven by the Action Center (ops.v_collection_queue).\n// Invoices with a promise / dispute / collected decision never reach here (status = 'to_do' only).\n// Sent today = reminders the owner requested in the app + the invoices whose stage day is today (day 3, day 7, day 15).\nconst cfg = $('Config').first().json;\nconst rows = $input.all().map((i) => i.json).filter((r) => r.number);\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst egp = (v) => Math.round(Number(v)).toLocaleString('en-US');\nconst mobile = (p) => {\n  const d = String(p || '').replace(/[\\s\\-+]/g, '').replace(/^20/, '').replace(/^0?/, '0');\n  return /^01[0125]\\d{8}$/.test(d) ? '20' + d.slice(1) : null;   // wa.me wants 20XXXXXXXXXX\n};\nconst STAGES = [\n  { id: 'call', label: 'Call now (> 14 days)', test: (a) => a > 14, dueOn: 15 },\n  { id: 'day7', label: 'Day-7 reminder', test: (a) => a >= 7, dueOn: 7 },\n  { id: 'day3', label: 'Day-3 reminder', test: (a) => a >= 3, dueOn: 3 },\n];\nconst out = [];\nfor (const r of rows) {\n  const age = Number(r.age_days);\n  const requested = r.requested === true || r.requested === 't' || r.requested === 'true';\n  const st = STAGES.find((s) => s.test(age)) || (requested ? { id: 'new', label: 'New (< 3 days)', dueOn: -1 } : null);\n  if (!st || Number(r.open_balance) <= 0.005) continue;\n  const phone = mobile(r.phone);\n  const text = st.id === 'call'\n    ? null\n    : `أهلاً ${r.customer || ''}، فاتورتك رقم ${r.number} لسه عليها ${egp(r.open_balance)} جنيه. تحبي نرتّب ميعاد التحصيل؟ شكرًا لاختيارك أميرة السبوع`;\n  out.push({\n    invoice_id: Number(r.invoice_id), number: r.number, rep: r.rep, customer: r.customer, age_days: Math.floor(age),\n    open_balance: Number(r.open_balance), stage: st.id, stage_label: st.label, requested,\n    due_today: requested || Math.floor(age) === st.dueOn,\n    has_phone: !!phone,\n    chat_link: phone ? `https://wa.me/${phone}` : null,\n    whatsapp_link: phone && text ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : null,\n    message: text,\n  });\n}\nconst by = (id) => out.filter((o) => o.stage === id);\nconst sum = (a) => a.reduce((s, o) => s + o.open_balance, 0);\nconst due = out.filter((o) => o.due_today).sort((a, b) => (b.requested - a.requested) || (b.age_days - a.age_days));\nconst req = out.filter((o) => o.requested);\nconst lines = [\n  `<b>Balance reminders · ${esc(cfg.as_of_label)}</b>`,\n  `${out.length} open invoices still need a step: <b>${egp(sum(out))} EGP</b> (promised / disputed / collected ones are left out)`,\n  ...STAGES.map((s) => `• ${s.label}: ${by(s.id).length} inv. · ${egp(sum(by(s.id)))} EGP`),\n  req.length ? `• Requested by the owner in the Action Center: ${req.length}` : '',\n  '',\n  `<b>Send today (${due.length})</b>`,\n  ...due.slice(0, 15).map((o) => `${o.requested ? '⭐' : o.stage === 'call' ? '📞' : '💬'} ${esc(o.number)} · ${esc(o.rep)} · ${egp(o.open_balance)} EGP · ${o.age_days}d` +\n      (o.chat_link && o.message ? ` · <a href=\"${o.chat_link}\">WhatsApp</a>` : o.stage === 'call' ? ' · rep calls' : ' · ⚠️ no valid phone')),\n  due.length > 15 ? `…and ${due.length - 15} more` : '',\n  `No valid phone: ${out.filter((o) => !o.has_phone).length} of ${out.length}. Phone should be required on new orders.`,\n].filter((l) => l !== '');\nreturn [{ json: {\n  open_count: out.length, open_egp: Math.round(sum(out) * 100) / 100,\n  stages: Object.fromEntries(STAGES.map((s) => [s.id, { n: by(s.id).length, egp: Math.round(sum(by(s.id)) * 100) / 100 }])),\n  due_today: due.length, requested: req.length, requested_ids: req.map((o) => o.invoice_id),\n  no_phone: out.filter((o) => !o.has_phone).length,\n  summary: lines.join('\\n').slice(0, 3900), reminders: out,\n} }];\n"
+      }
+    },
+    {
+      "id": "060aec9a-e06a-4a9c-95d4-127be6730e38",
+      "name": "Chat configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Config').first().json.chat_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b0db2f16-4a29-46e1-88ae-0ad46d7906b0",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1248,
+        224
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Config').first().json.chat_id }}",
+        "text": "={{ $json.summary }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "cc3fa64d-e0f9-4b4d-b7eb-0091f96526fa",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Amira Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "2781cbfe-aaac-4c62-8736-ee0d7a034c54",
+      "name": "Log only (no chat set)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        416
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sent",
+              "name": "sent",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8fed1e96-4c76-4e7e-aad3-32c89b8146f9",
+      "name": "Sticky Note d85e99f8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        464,
+        416
+      ],
+      "parameters": {
+        "content": "## Balance reminder (App 3 · P5), driven by the Action Center\nDaily 10:00. Reads **ops.v_collection_queue**:\n- Invoices the owner marked promised / dispute / collected are left out.\n- ⭐ Reminders the owner requested in the Action Center go first; after Telegram succeeds they are marked sent (ops.collection_actions.executed_at), and the app shows ✓.\n- Day 3 / day 7: a WhatsApp text is drafted. Over 14 days: the rep calls.\n\n**Config:** chat_id empty = log only. DB user: SELECT on clean/mart/ops + UPDATE on ops.collection_actions only.",
+        "color": 4,
+        "width": 420,
+        "height": 300
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Closes the loop with the Action Center: the reminders the owner requested are marked as sent.\n-- Runs only after a successful Telegram send ($1 is empty when the send failed or nothing was requested).\nUPDATE ops.collection_actions\nSET executed_at = now(), executed_by = 'n8n · workflow 1'\nWHERE action = 'remind' AND executed_at IS NULL\n  AND invoice_id = ANY (string_to_array(NULLIF($1, ''), ',')::int[])\nRETURNING invoice_id;",
+        "options": {
+          "queryReplacement": "={{ $json.error ? '' : $('Sort by stage + draft messages').first().json.requested_ids.join(',') }}"
+        }
+      },
+      "name": "Mark requested reminders as sent",
+      "position": [
+        1472,
+        224
+      ],
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8
+    }
+  ],
+  "connections": {
+    "Every day 10:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Collection queue (Action Center)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (POST)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort by stage + draft messages": {
+      "main": [
+        [
+          {
+            "node": "Chat configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat configured?": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log only (no chat set)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collection queue (Action Center)": {
+      "main": [
+        [
+          {
+            "node": "Sort by stage + draft messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Telegram": {
+      "main": [
+        [
+          {
+            "node": "Mark requested reminders as sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "source": "HVIA Task 4 · Amira Al Sebou",
+    "exported_from_id": "fsZhsbUiClyvBjNp",
+    "versionId": "346f04e1-d2a7-4eda-a7a9-1070aa0e8b32"
+  }
+}

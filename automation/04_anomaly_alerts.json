@@ -1,0 +1,307 @@
+{
+  "name": "Amira · 4 · Daily anomaly alerts",
+  "nodes": [
+    {
+      "id": "bbc7842e-0803-489d-98c6-0f59794b0865",
+      "name": "Every day 21:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 21,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7b2103bb-5a78-4bb4-b4a8-86792355aefe",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "chat_id",
+              "name": "chat_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "day",
+              "name": "day",
+              "value": "2026-11-09",
+              "type": "string"
+            },
+            {
+              "id": "min_history_days",
+              "name": "min_history_days",
+              "value": "14",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6317a4b5-b5c2-4129-9082-dae6d14019ed",
+      "name": "Run now (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "amira-anomaly-alerts"
+      },
+      "webhookId": "12392dde-12be-4f17-941e-297ebd8e7994"
+    },
+    {
+      "id": "b39fe04a-ac9e-44fa-a43c-76b94e889e82",
+      "name": "Day + 42-day history (trusted layer)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        496,
+        224
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH p AS (SELECT COALESCE(NULLIF($1, '')::date, current_date) AS d),\ndays AS (SELECT generate_series(GREATEST(d - 42, (SELECT MIN(day_local) FROM clean.invoices)), d, INTERVAL '1 day')::date AS day FROM p),  -- no fake zero days before the data starts\ns AS (SELECT day_local AS day, SUM(total) AS sales FROM clean.invoices WHERE is_live GROUP BY 1),\ne AS (SELECT (created_at AT TIME ZONE 'Africa/Cairo')::date AS day, COUNT(*) AS edits FROM public.audit_logs WHERE action IN ('treasury_addition_deleted','treasury_addition_updated','payment_deleted','payment_updated','expense_deleted','expense_updated','partner_transaction_deleted','partner_transaction_updated','invoice_deleted','invoice_cancelled') GROUP BY 1),\no AS (SELECT day_local AS day, SUM(amount) AS off FROM clean.treasury_additions WHERE is_off_invoice_collection GROUP BY 1),\nlines AS (SELECT ii.product_id, ii.unit_sale_price, ii.unit_cost_clean, ii.cost_known, i.day_local AS day\n          FROM clean.invoice_items ii JOIN clean.invoices i ON i.id = ii.invoice_id AND i.is_live, p WHERE i.day_local BETWEEN p.d - 42 AND p.d),\nmed AS (SELECT product_id, percentile_cont(0.5) WITHIN GROUP (ORDER BY unit_sale_price) AS m, COUNT(*) AS n\n        FROM lines, p WHERE day < p.d GROUP BY product_id)\nSELECT p.d::text AS day,\n  (SELECT json_agg(json_build_object('day', days.day::text, 'sales', COALESCE(s.sales, 0), 'edits', COALESCE(e.edits, 0), 'off', COALESCE(o.off, 0)) ORDER BY days.day)\n     FROM days LEFT JOIN s USING (day) LEFT JOIN e USING (day) LEFT JOIN o USING (day)) AS series,\n  (SELECT COUNT(*) FROM lines WHERE day = p.d AND cost_known AND unit_sale_price < unit_cost_clean) AS below_cost_lines,\n  (SELECT COUNT(*) FROM lines l JOIN med USING (product_id) WHERE l.day = p.d AND med.n >= 3 AND l.unit_sale_price < 0.8 * med.m) AS under_usual_lines,\n  (SELECT COUNT(*) FROM lines WHERE day = p.d AND cost_known IS NOT TRUE) AS no_cost_lines\nFROM p;",
+        "options": {
+          "queryReplacement": "={{ $json.day }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Amira trusted DB (read-only)"
+        }
+      }
+    },
+    {
+      "id": "2445f380-a8cc-4272-b034-52ff22bfe84b",
+      "name": "Check the rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        224
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Daily anomaly alerts (App 5 · P11, plus the data-trust guard of S1).\n// The day is compared with the 42 days before it (out-of-sample: the day itself is not in its own baseline).\nconst cfg = $('Config').first().json;\nconst r = $input.first().json;\nconst series = typeof r.series === 'string' ? JSON.parse(r.series) : (r.series || []);\nconst egp = (v) => Math.round(Number(v)).toLocaleString('en-US');\nconst today = series[series.length - 1] || { sales: 0, edits: 0, off: 0 };\nconst past = series.slice(0, -1);\nconst stats = (k) => {\n  const v = past.map((d) => Number(d[k]));\n  const m = v.reduce((s, x) => s + x, 0) / (v.length || 1);\n  const sd = Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(v.length - 1, 1));\n  return { m, sd, hi: m + 2 * sd };\n};\nconst S = stats('sales'), E = stats('edits');\nconst enough = past.length >= Number(cfg.min_history_days);\nconst alerts = [];\nif (enough && Number(today.sales) > S.hi) alerts.push({ level: 'serious', text: `Sales spike: ${egp(today.sales)} EGP = ${(Number(today.sales) / S.m).toFixed(1)}× a normal day (normal range up to ${egp(S.hi)}). Check stock and production for the next days.` });\nif (enough && Number(today.edits) > E.hi && Number(today.edits) >= 3) alerts.push({ level: 'warning', text: `${today.edits} money edits today (normal ≈ ${E.m.toFixed(1)} a day). See the maker-checker report tonight.` });\nif (Number(r.below_cost_lines) > 0) alerts.push({ level: 'warning', text: `${r.below_cost_lines} invoice line(s) sold below cost today.` });\nif (Number(r.under_usual_lines) > 0) alerts.push({ level: 'info', text: `${r.under_usual_lines} line(s) sold more than 20% under the product's usual price.` });\nif (Number(today.off) > 0) alerts.push({ level: 'info', text: `${egp(today.off)} EGP collected today with no invoice.` });\nif (Number(r.no_cost_lines) > 0) alerts.push({ level: 'info', text: `${r.no_cost_lines} line(s) saved today with no cost.` });\nconst icon = { serious: '🔴', warning: '🟠', info: '🔵' };\nconst summary = [\n  `<b>Daily check · ${r.day}</b> · sales ${egp(today.sales)} EGP${enough ? '' : ' (baseline still short)'}`,\n  ...alerts.map((a) => `${icon[a.level]} ${a.text}`),\n].join('\\n');\nreturn [{ json: { day: r.day, sales: Number(today.sales), sales_normal_hi: Math.round(S.hi), edits: Number(today.edits), edits_normal: Math.round(E.m * 10) / 10,\n  alerts, n_alerts: alerts.length, n_serious: alerts.filter((a) => a.level !== 'info').length, summary } }];\n"
+      }
+    },
+    {
+      "id": "cdd75237-2c82-49e9-971d-c4333deec148",
+      "name": "Chat set and a red/orange alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Config').first().json.chat_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ $json.n_serious }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "4fe9d0a3-3f98-4e15-ade7-d33106b18133",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1248,
+        224
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Config').first().json.chat_id }}",
+        "text": "={{ $json.summary }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "08874919-d6e6-4379-a08a-55be53ac8879",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Amira Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "b1c926e9-77b6-4f4e-bd5e-edbeab84d0ae",
+      "name": "Log only (no chat set)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        416
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sent",
+              "name": "sent",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "39c389b6-8436-45f9-b511-6dd02acc19d0",
+      "name": "Sticky Note d50c2ef9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        416
+      ],
+      "parameters": {
+        "content": "## Daily anomaly alerts (App 5 · P11 + S1 guard)\nEvery day 21:00 the day is compared with the 42 days before it (the day is not in its own baseline):\n- 🔴 sales above mean + 2 sd (needs 14+ days of history)\n- 🟠 money edits above mean + 2 sd and at least 3 · lines sold below cost\n- 🔵 lines > 20% under the product's usual price · cash with no invoice · lines with no cost\n\n**Config:** chat_id empty = log only. day empty = today (the demo uses 9 Nov 2026, a real spike day).\nTelegram only on a 🔴/🟠 alert (about 2 days a week in the replay); 🔵 lines ride along. One read-only SQL query on the trusted layer.",
+        "color": 4,
+        "width": 440,
+        "height": 300
+      }
+    }
+  ],
+  "connections": {
+    "Every day 21:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Day + 42-day history (trusted layer)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (POST)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Day + 42-day history (trusted layer)": {
+      "main": [
+        [
+          {
+            "node": "Check the rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the rules": {
+      "main": [
+        [
+          {
+            "node": "Chat set and a red/orange alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat set and a red/orange alert?": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log only (no chat set)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "source": "HVIA Task 4 · Amira Al Sebou",
+    "exported_from_id": "ZOl6q4JYWUsRwlZm",
+    "versionId": "3e68ea8f-e16c-44eb-aab2-2a3dae44d28e"
+  }
+}

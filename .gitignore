@@ -1,0 +1,11 @@
+# Raw + extracted data stay local (users table holds password hashes; dump is ~3MB)
+data/
+__pycache__/
+dashboard/node_modules/
+dashboard/dist/
+
+# demo PINs for the local dashboard (never commit)
+app/demo_pins.txt
+
+# internal work log (stays local)
+PROGRESS.md

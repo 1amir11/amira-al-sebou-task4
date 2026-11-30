@@ -1,0 +1,19 @@
+check,before,after,action
+treasury amount differs from audit log,115.0,0.0,repaired (R01/R02)
+"treasury amounts >= 1,000,000 (outliers)",3.0,0.0,"repaired from audit (R02), flag kept"
+treasury total EGP,3214982.42,246897.5,repaired
+lines where cost 0 would enter margin as free,324.0,0.0,repaired: cost = NULL + cost_known flag (R03)
+distinct product names (all lines),779.0,732.0,"standardised (R04), low-confidence pairs sent to review"
+customer placeholder phones stored as real,320.0,0.0,set NULL + flag (R06)
+payment_status inconsistent with paid/remaining,1.0,0.0,recomputed (R08)
+off-invoice collections without a flag,87.0,0.0,flagged (R10); fix at source = S7
+"cancelled invoices keeping money, unflagged",3.0,0.0,flagged (R09)
+"rep = shop account, unflagged",2.0,0.0,flagged (R07)
+rows invoices: raw vs clean,409.0,409.0,0 deleted
+rows invoice_items: raw vs clean,1213.0,1213.0,0 deleted
+rows treasury_additions: raw vs clean,115.0,115.0,0 deleted
+rows payments: raw vs clean,571.0,571.0,0 deleted
+rows expenses: raw vs clean,363.0,363.0,0 deleted
+rows partner_transactions: raw vs clean,79.0,79.0,0 deleted
+rows customers: raw vs clean,335.0,335.0,0 deleted
+rows sales_people: raw vs clean,6.0,6.0,0 deleted

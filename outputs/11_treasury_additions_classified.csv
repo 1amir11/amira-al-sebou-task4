@@ -1,0 +1,116 @@
+id,amount,method,reason,notes,branch_id,created_at,class,mentions_online
+1,0.0,cash,رصيد اول المده,,,2026-10-09 13:46:25.063418+00,X2_zero_or_negative,False
+2,420.94,cash,من باقي اوردر حسن محمد فاتورة غير مسجله ب سيستم,,,2026-10-09 15:36:20.683209+00,collection_off_system_invoice,False
+3,72.24,cash,تحصيل فاتورة,,,2026-10-09 16:00:00.410865+00,order_balance_collection,False
+4,1204.38,cash,تحصيل فاتورة نوح كاش,,,2026-10-09 17:59:09.262518+00,order_balance_collection,False
+5,410.43,cash,زياده الخزينه,,,2026-10-09 18:33:20.842868+00,cash_overage,False
+6,2207.05,cash,سداد باقي فاتورة نوح 1190,,,2026-10-09 18:58:06.600768+00,order_balance_collection,False
+7,3888.65,instapay,تحصيل فاتورة ليان,,,2026-10-09 19:22:04.233892+00,order_balance_collection,False
+8,83.31,cash,ملبس ل شهد بعلم التوني,,,2026-10-10 11:49:41.303375+00,small_sale_off_invoice,False
+9,905.2,cash,تحصيل فاتورة ب اسم محمود وسارة,,,2026-10-10 15:36:50.09092+00,order_balance_collection,False
+10,646.98,cash,تحصيل فاتورة ب اسم توانا,,,2026-10-10 17:21:34.169194+00,order_balance_collection,False
+11,5910.82,cash,سلفه من يوسف,,,2026-10-10 17:36:58.906976+00,owner_funding_or_transfer,False
+12,2692.06,cash,باقي اوردر علي,,,2026-10-11 11:26:31.193244+00,order_balance_collection,False
+13,6371.75,cash,باقي تحصيل اوردر سفيان وداليدا,,,2026-10-11 11:29:38.202664+00,order_balance_collection,False
+14,1711.38,cash,تحصيل فاتورة ب اسم هاشم,,,2026-10-12 15:46:01.26757+00,order_balance_collection,False
+15,3148.96,cash,تحصيل فاتورة ب اسم تيا,,,2026-10-12 16:16:04.930148+00,order_balance_collection,False
+16,2049.56,cash,تحصيل  فاتورة ب اسم خيال وخديجه,,,2026-10-12 16:16:33.170666+00,order_balance_collection,False
+17,1081.1,cash,باقي اوردر فريده,,,2026-10-14 10:27:08.057677+00,order_balance_collection,False
+18,4238.27,cash,باقي اوردر ب اسم فارس,,,2026-10-14 10:27:40.195373+00,order_balance_collection,False
+21,2199.54,cash,باقي اوردر ب اسم موسي,,,2026-10-14 10:28:44.819983+00,order_balance_collection,False
+22,0.0,cash,باقي اوردر ب اسم مي,,,2026-10-14 10:57:16.170867+00,X2_zero_or_negative,False
+23,269.46,cash,باقي اوردر اونلاين,,,2026-10-14 10:57:29.644092+00,order_balance_collection,True
+24,1913.65,cash,زياده يوم 14/10/2026,,,2026-10-14 11:56:55.116659+00,cash_overage,False
+25,160.27,cash,زياده,,,2026-10-14 13:40:56.609785+00,cash_overage,False
+26,-250.0,cash,تحصيل فاتورة ب اسم هيا مهاب,,,2026-10-14 14:32:47.508679+00,X2_zero_or_negative,False
+27,194.15,cash,تحصيل فاتورة ب اسم مينا,,,2026-10-14 17:19:18.761078+00,order_balance_collection,False
+28,384.03,cash,سبح 50 سبحه ب 10 ج,,,2026-10-14 17:32:24.457633+00,small_sale_off_invoice,False
+29,6993.4,cash,تحصيل فاتورة ب اسم سليم احمد,,,2026-10-14 17:33:40.199662+00,order_balance_collection,False
+30,2972.12,cash,تحصيل فاتورة ب اسم جواينستا,,,2026-10-14 17:45:33.252581+00,order_balance_collection,False
+31,1652.42,cash,من باقي اوردر غزل ويزن,,,2026-10-14 18:12:54.392545+00,order_balance_collection,False
+34,1000000.0,cash,باقي اوردر ب اسم يحي,,,2026-10-15 14:21:48.494386+00,X1_outlier_1M,False
+35,2497.64,cash,باقي اوردر اونلاين ب اسم سدن,,,2026-10-15 14:33:34.741962+00,order_balance_collection,True
+37,1.0,cash,باقي اورد باسم محمد رجب,,,2026-10-15 15:11:21.315026+00,order_balance_collection,False
+39,1514.95,cash,بافي فاتورة روح اونلاين,,,2026-10-15 18:28:29.744+00,order_balance_collection,True
+40,1059.05,cash,باقي اوردر ب اسم كينان اونلاين,,,2026-10-15 18:41:58.618183+00,order_balance_collection,True
+42,124.49,cash,زياده,,,2026-10-15 19:13:15.690841+00,cash_overage,False
+43,2717.63,cash,باقي فاتورة ب اسم سدرة,,,2026-10-16 10:52:39.377399+00,order_balance_collection,False
+44,1046.44,cash,باقي اوردر مسك اونلاين,سامية ,,2026-10-16 11:18:48.110406+00,order_balance_collection,True
+45,181.19,cash,زيادة,سامية,,2026-10-16 11:19:13.885357+00,cash_overage,False
+46,0.0,cash,تحصل اوردر اون لاين فاطمه,,,2026-10-16 13:32:25.63112+00,X2_zero_or_negative,True
+47,539.0,cash,تحويل من سما انستا ل يوسف,,,2026-10-16 15:28:54.888685+00,owner_funding_or_transfer,True
+48,975.88,cash,زياده يوم 17/10,,,2026-10-17 10:26:04.119187+00,cash_overage,False
+49,2385.48,cash,تحصيل بواليس اربيدو,,,2026-10-17 12:21:36.174306+00,order_balance_collection,False
+50,601.83,cash,من باقي اوردر حازم اونلاين,,,2026-10-17 17:57:42.083791+00,order_balance_collection,True
+51,489.25,cash,زياده من فلوس القبض,,,2026-10-17 18:46:50.206219+00,cash_overage,False
+52,278.94,cash,باقي اوردر اونلاين,,,2026-10-19 10:23:37.657706+00,order_balance_collection,True
+54,1866.79,cash,من حساب اوردر رحيم متبقي 1500,,,2026-10-19 13:05:15.71693+00,order_balance_collection,False
+56,-250.0,cash,باقي اوردر اونلاين,,,2026-10-20 10:21:47.458748+00,X2_zero_or_negative,True
+57,237.6,cash,باقي اوردر اونلاين,,,2026-10-20 10:22:02.493012+00,order_balance_collection,True
+59,2726.65,cash,بيعه التوني كتب كتاب,,,2026-10-20 10:24:39.028997+00,small_sale_off_invoice,False
+60,10015.66,cash,باقي اوردر محمد جمال اونلاين,,,2026-10-20 10:30:49.880039+00,order_balance_collection,True
+62,2072.11,cash,باقي اوردر اونلاين ب اسم عميل تجريبي,,,2026-10-21 15:17:01.425027+00,order_balance_collection,True
+63,552.28,cash,تزويد علي فاتورة عميل تجريبي,,,2026-10-21 16:26:30.151282+00,order_balance_collection,False
+65,3213.29,cash,باقي اوردر مريم اونلاين,,,2026-10-22 10:30:15.191137+00,order_balance_collection,True
+66,18075.49,cash,باقي اوردر,,,2026-10-22 10:31:14.360487+00,order_balance_collection,False
+68,310.05,cash,زياده,,,2026-10-23 12:51:21.395485+00,cash_overage,False
+69,218.63,cash,تحصيل اوردر اون لاين,بعلم حسام,,2026-10-23 16:58:39.325796+00,order_balance_collection,True
+71,594.37,cash,باقي اوردر ب اسم وتين كريم,,,2026-10-24 14:40:02.801825+00,order_balance_collection,False
+88,0.0,cash,زياده يوم 1/11,,,2026-11-02 11:49:18.92775+00,X2_zero_or_negative,False
+74,1000000.0,cash,باقي اوردر يونس,,,2026-10-26 10:56:14.615472+00,X1_outlier_1M,False
+75,1924.52,cash,من باقي اوردر ب اسم رحيم,,,2026-10-26 10:58:22.564961+00,order_balance_collection,False
+77,11358.23,cash,زياده يوم 25/10,,,2026-10-26 12:19:25.697698+00,cash_overage,False
+78,4704.68,cash,بواليس شركه ربيدو,,,2026-10-26 12:58:22.258474+00,order_balance_collection,False
+79,1.0,cash,بواليس فايتر 26/10,,,2026-10-26 16:46:08.77538+00,order_balance_collection,False
+80,1411.39,cash,باقي اوردر تيا,,,2026-10-28 11:58:13.539999+00,order_balance_collection,False
+90,317.16,cash,تحصيل باقي فاتورة ب اسم احمد / حنان,,,2026-11-03 16:34:45.039091+00,order_balance_collection,False
+83,389.17,cash,باقي اوردر يحيي,,,2026-10-29 17:13:42.257613+00,order_balance_collection,False
+91,1193.16,cash,باقي اوردر اسمي /احمد,,,2026-11-03 20:12:09.649029+00,order_balance_collection,False
+84,1027.49,cash,من باقي اوردر سلطان اونلاين,,,2026-10-29 17:37:34.899767+00,order_balance_collection,True
+81,1303.58,cash,زياده يوم 26/10,,,2026-10-28 12:48:35.530485+00,cash_overage,False
+82,-250.0,cash,زياده يوم ٢٩/١٠,,,2026-10-29 16:41:03.890641+00,X2_zero_or_negative,False
+89,945.29,cash,باقي اوردر ب اسم فارس وهنا اونلاين,,,2026-11-02 19:58:07.659503+00,order_balance_collection,True
+86,3173.03,cash,باقي اوردر تيا,,,2026-10-31 11:33:27.108903+00,order_balance_collection,False
+87,16965.19,cash,دعم من حساب مصطفي انستا,,,2026-10-31 18:52:50.832482+00,owner_funding_or_transfer,True
+93,97.37,cash,كيس توزيع,,,2026-11-05 11:35:42.756944+00,small_sale_off_invoice,False
+94,297.04,cash,باقي اوردر اونلاين,,,2026-11-05 14:54:40.30675+00,order_balance_collection,True
+92,1133.04,cash,زياده 4/11,,,2026-11-04 17:51:36.76177+00,cash_overage,False
+96,0.0,cash,باقي اوردر اونلاين,,,2026-11-05 18:25:15.244066+00,X2_zero_or_negative,True
+98,49.43,cash,تزويد من حساب خالد,,,2026-11-06 13:35:24.359683+00,owner_funding_or_transfer,False
+99,131.5,cash,باقي اوردر ايمان خالد اونلاين,,,2026-11-06 13:36:12.0472+00,order_balance_collection,True
+104,849.04,cash,50 سورة حمص,,,2026-11-07 14:07:24.83546+00,small_sale_off_invoice,False
+100,91.16,cash,تزويده ف فاتورة ب اسم لين محمد,,,2026-11-06 19:09:54.870127+00,order_balance_collection,False
+97,122.27,cash,تزويد استيكرات وشيكولاته,,,2026-11-06 11:38:33.969217+00,order_balance_collection,False
+95,304.92,cash,زياده 5/11,,,2026-11-05 17:13:12.185462+00,cash_overage,False
+106,270.71,cash,زياده7/11,,,2026-11-07 18:02:03.979771+00,cash_overage,False
+108,282.32,cash,باقي اوردر اونلاين,,,2026-11-11 11:10:23.698795+00,order_balance_collection,True
+107,1751.49,cash,زياده 9/11,,,2026-11-09 13:23:22.411347+00,cash_overage,False
+109,410.16,cash,تزويده بيعه,,,2026-11-11 11:10:59.873512+00,order_balance_collection,False
+112,1000000.0,cash,باقي اوردر اليانو,,,2026-11-11 15:59:52.745777+00,X1_outlier_1M,False
+113,269.74,cash,تزويده شنط علي اوردر وتين,,,2026-11-11 16:28:13.930796+00,order_balance_collection,False
+115,1796.29,cash,باقي اوردر ب اسم رانسي من اول عشرة,,,2026-11-11 18:34:01.429503+00,order_balance_collection,False
+111,192.38,cash,زياده,,,2026-11-11 11:22:34.70614+00,cash_overage,False
+118,5819.99,cash,حساب حسام مصنع,,,2026-11-12 15:56:28.979715+00,owner_funding_or_transfer,False
+120,-250.0,cash,تزويده,,,2026-11-12 19:52:58.744653+00,X2_zero_or_negative,False
+119,1.0,cash,تزويد علي اوردر محمد /انجي,,,2026-11-12 19:52:22.22283+00,order_balance_collection,False
+121,85.34,cash,نص حمص,,,2026-11-13 11:03:54.077521+00,small_sale_off_invoice,False
+122,0.0,cash,زياده,,,2026-11-13 11:07:01.925455+00,X2_zero_or_negative,False
+123,526.3,cash,باقي اوردر سند اونلاين,,,2026-11-13 13:26:24.369648+00,order_balance_collection,True
+124,30815.86,cash,دعم من مصطفي,,,2026-11-14 16:51:41.285288+00,owner_funding_or_transfer,False
+125,177.42,cash,باقي اوردر اونلاين ب اسم ماجده ابراهيم,,,2026-11-14 17:47:53.40766+00,order_balance_collection,True
+126,2425.12,cash,تحصيل فواتير فايتر,,,2026-11-16 17:19:49.203259+00,order_balance_collection,False
+127,1036.04,cash,تزويده علي فاتورة مختار,,,2026-11-17 10:40:16.953461+00,order_balance_collection,False
+128,464.85,cash,باقي اوردر اونلاين باسم حسن حجاج,,,2026-11-17 10:54:13.817859+00,order_balance_collection,True
+130,477.23,cash,باقي اوردر عمر,,,2026-11-17 16:14:54.566889+00,order_balance_collection,False
+131,67.57,cash,باقي اوردر اونلاين,,,2026-11-18 10:45:05.100134+00,order_balance_collection,True
+132,899.93,cash,تحصيل فاتورة ب اسم مدام حنان اونلاين,,,2026-11-18 17:06:34.352179+00,order_balance_collection,True
+133,5244.04,cash,من حساب خالد مصنع,,,2026-11-18 18:30:29.802969+00,owner_funding_or_transfer,False
+134,1169.95,cash,باقي اوردر اونلاين مصطفي,,,2026-11-19 14:04:11.960485+00,order_balance_collection,True
+135,478.96,cash,باقي اوردر اونلاين,,,2026-11-19 16:01:18.140954+00,order_balance_collection,True
+136,57.9,cash,كيس توزيع,,,2026-11-19 19:50:26.51382+00,small_sale_off_invoice,False
+137,2698.55,cash,باقي اوردر اونلاين ب اسم ايلا,,,2026-11-19 20:08:32.051293+00,order_balance_collection,True
+129,45.0,cash,زياده,,,2026-11-17 14:10:48.02338+00,cash_overage,False
+138,62.39,cash,زياده,,,2026-11-21 11:26:27.683883+00,cash_overage,False
+140,301.84,cash,تزويد من اوردر ميركل 100 اسم لاحيه,,,2026-11-21 18:11:24.873841+00,order_balance_collection,False
+139,2286.58,cash,باقي اوردر محمد احمد اونلاين,,,2026-11-21 16:33:24.849155+00,order_balance_collection,True
+141,0.0,cash,نص سوداني شهد,,,2026-11-21 18:36:39.694778+00,X2_zero_or_negative,False

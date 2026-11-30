@@ -1,0 +1,335 @@
+{
+  "name": "Amira · 5 · Online order → invoice (S7)",
+  "nodes": [
+    {
+      "id": "0adb4a35-27d4-4872-b129-a6f38fdb7fb6",
+      "name": "Online order message (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "amira-online-order",
+        "responseMode": "responseNode"
+      },
+      "webhookId": "3c6b2341-7071-42d5-a70f-e6032959dcf4"
+    },
+    {
+      "id": "7605759a-3606-4690-9cc5-1c8de7176fe5",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "chat_id",
+              "name": "chat_id",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9836cf0d-9319-4755-92db-977d099d4296",
+      "name": "Read the order message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// S7 · step 1: read an online order message (WhatsApp / Instagram) written in the shop's template.\n// Template: one field per line → «الاسم: …», «الموبايل: …», «العربون: …», «الشحن: …», and item lines «2 × غربال @ 400» (price optional).\nconst body = $('Online order message (POST)').first().json.body || {};\nconst raw = String(body.text || '');\nconst toLatin = (s) => s.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.').replace(/٬/g, '');\nconst num = (s) => Number(String(s).replace(/[^\\d.]/g, ''));\nconst field = {\n  name: /^(الاسم|اسم|name)\\s*[:：-]\\s*(.+)$/i,\n  phone: /^(الموبايل|موبايل|التليفون|تليفون|رقم|phone|mobile)\\s*[:：-]\\s*(.+)$/i,\n  deposit: /^(العربون|عربون|مدفوع|deposit)\\s*[:：-]\\s*(.+)$/i,\n  shipping: /^(الشحن|شحن|التوصيل|shipping)\\s*[:：-]\\s*(.+)$/i,\n  method: /^(طريقة الدفع|الدفع|payment)\\s*[:：-]\\s*(.+)$/i,\n};\nconst out = { customer_name: String(body.customer_name || '').trim(), phone: '', deposit: 0, shipping: 0, method: String(body.method || '').trim(), items: [], unread: [] };\nfor (let line of toLatin(raw).split(/\\r?\\n/)) {\n  line = line.trim();\n  if (!line) continue;\n  let m, hit = false;\n  for (const [k, re] of Object.entries(field)) {\n    if (!(m = line.match(re))) continue;\n    hit = true;\n    if (k === 'name') out.customer_name = m[2].trim();\n    else if (k === 'phone') out.phone = m[2].replace(/\\D/g, '');\n    else if (k === 'method') out.method = m[2].trim();\n    else out[k] = num(m[2]);\n  }\n  if (hit) continue;\n  const a = line.match(/^(\\d+)\\s*[x×*]\\s*(.+?)(?:\\s*@\\s*(\\d+(?:\\.\\d+)?))?$/i);\n  const b = a ? null : line.match(/^(.+?)\\s*[x×*]\\s*(\\d+)(?:\\s*@\\s*(\\d+(?:\\.\\d+)?))?$/i);\n  if (a) out.items.push({ name: a[2].trim(), qty: Number(a[1]), price: a[3] ? Number(a[3]) : null });\n  else if (b) out.items.push({ name: b[1].trim(), qty: Number(b[2]), price: b[3] ? Number(b[3]) : null });\n  else if (!/^(طلب|order)/i.test(line)) out.unread.push(line);\n}\nif (!out.phone && body.from) out.phone = String(body.from).replace(/\\D/g, '');\nif (out.phone.startsWith('20') && out.phone.length === 12) out.phone = '0' + out.phone.slice(2);\nout.items = out.items.map((it, i) => ({ i, ...it }));\nconst day = new Date().toISOString().slice(0, 10).replace(/-/g, '');\nreturn [{ json: { order_ref: `ON-${day}-${$execution.id}`, channel: String(body.channel || 'whatsapp'), ...out,\n  lookup: { phone: out.phone, items: out.items.map(({ i, name }) => ({ i, name })) } } }];\n"
+      }
+    },
+    {
+      "id": "10b91aa0-fbdf-4ca3-9725-b3fb60a471f0",
+      "name": "Match customer + products (trusted layer)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        720,
+        128
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH q AS (SELECT $1::json AS j),\nit AS (SELECT (x->>'i')::int AS i, x->>'name' AS name FROM q, json_array_elements(q.j->'items') x),\ncu AS (SELECT c.id, c.name FROM clean.customers c, q\n       WHERE c.phone IS NOT NULL AND q.j->>'phone' <> '' AND right(regexp_replace(c.phone, '\\D', '', 'g'), 10) = right(q.j->>'phone', 10) LIMIT 1)\nSELECT (SELECT row_to_json(cu) FROM cu) AS customer,\n  (SELECT json_agg(json_build_object('i', it.i, 'name', it.name, 'match', m.canonical_name, 'usual_price', m.usual_price, 'n', m.n) ORDER BY it.i)\n     FROM it LEFT JOIN LATERAL (\n       SELECT ii.canonical_name, percentile_cont(0.5) WITHIN GROUP (ORDER BY ii.unit_sale_price) AS usual_price, COUNT(*) AS n\n       FROM clean.invoice_items ii JOIN clean.invoices i ON i.id = ii.invoice_id AND i.is_live\n       WHERE ii.unit_sale_price > 0 AND (ii.canonical_name = it.name OR ii.canonical_name ILIKE '%' || it.name || '%')\n       GROUP BY ii.canonical_name ORDER BY (ii.canonical_name = it.name) DESC, COUNT(*) DESC LIMIT 1) m ON true) AS items;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.lookup) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Amira trusted DB (read-only)"
+        }
+      }
+    },
+    {
+      "id": "c3a9bdd6-b073-4bb1-8f45-1732d169306d",
+      "name": "Build the draft invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// S7 · step 2: build the draft invoice. The deposit is a PAYMENT ON THIS INVOICE, not a treasury line «باقي أوردر».\nconst o = $('Read the order message').first().json;\nconst db = $input.first().json;\nconst parse = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst found = parse(db.items) || [];\nconst customer = parse(db.customer);\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst r2 = (v) => Math.round(Number(v) * 100) / 100;\nconst egp = (v) => r2(v).toLocaleString('en-US');\nconst problems = [];\nconst lines = o.items.map((it) => {\n  const f = found.find((x) => Number(x.i) === it.i) || {};\n  const usual = f.usual_price == null ? null : r2(f.usual_price);\n  const price = it.price ?? usual;\n  if (!f.match) problems.push(`«${it.name}» is not in the product list. Pick the product by hand.`);\n  if (price == null) problems.push(`No price for «${it.name}».`);\n  else if (usual && price < 0.8 * usual) problems.push(`«${it.name}» at ${egp(price)} is more than 20% under its usual price (${egp(usual)}). Owner approval needed.`);\n  return { product: f.match || null, asked_as: it.name, qty: it.qty, unit_price: price, usual_price: usual,\n    price_source: it.price != null ? 'message' : usual != null ? 'usual price' : 'missing',\n    line_total: price == null ? null : r2(it.qty * price) };\n});\nif (!o.items.length) problems.push('No item lines found in the message.');\nif (!o.customer_name && !customer) problems.push('No customer name.');\nif (!/^01[0125]\\d{8}$/.test(o.phone)) problems.push('No valid mobile number, so the balance reminder cannot reach this customer.');\nif (o.unread.length) problems.push(`${o.unread.length} line(s) not understood: ${o.unread.slice(0, 3).join(' | ')}`);\nconst subtotal = lines.reduce((s, l) => s + (l.line_total || 0), 0);\nconst total = r2(subtotal + Number(o.shipping || 0));\nconst deposit = Number(o.deposit || 0);\nif (deposit > total && total > 0) problems.push(`Deposit ${egp(deposit)} is more than the total ${egp(total)}.`);\nconst priced = lines.every((l) => l.line_total != null);\nconst remaining = priced ? r2(total - deposit) : null;   // unknown until every line has a price\nconst status = problems.length ? 'needs_check' : 'ready';\nconst draft = {\n  order_ref: o.order_ref, status, channel: o.channel,\n  customer: customer ? { id: customer.id, name: customer.name, known: true } : { id: null, name: o.customer_name, phone: o.phone, known: false },\n  lines, shipping: Number(o.shipping || 0), total,\n  payments: deposit > 0 ? [{ kind: 'deposit', amount: deposit, method: o.method || 'not stated', on_invoice: o.order_ref }] : [],\n  remaining, problems,\n};\nconst msg = [\n  `<b>${status === 'ready' ? '🟢' : '🟠'} Online order ${esc(o.order_ref)}</b> · ${esc(o.channel)}`,\n  `Customer: ${esc(draft.customer.name || '?')}${draft.customer.known ? ' (known)' : ' (new)'} · ${esc(o.phone || 'no phone')}`,\n  ...lines.map((l) => `• ${l.qty} × ${esc(l.product || l.asked_as)} @ ${l.unit_price == null ? '?' : egp(l.unit_price)}${l.price_source === 'usual price' ? ' (usual)' : ''} = ${l.line_total == null ? '?' : egp(l.line_total)}`),\n  draft.shipping ? `Shipping: ${egp(draft.shipping)}` : null,\n  `<b>Total ${priced ? egp(total) : '?'}</b> · deposit ${egp(deposit)} · <b>remaining ${remaining == null ? '?' : egp(remaining)}</b>`,\n  ...problems.map((p) => `⚠️ ${esc(p)}`),\n  '',\n  'Enter it as an invoice now and record the deposit as a payment <b>on this invoice</b>, not in the treasury as «باقي أوردر».',\n].filter((x) => x != null).join('\\n');\nreturn [{ json: { ...draft, message: msg } }];\n"
+      }
+    },
+    {
+      "id": "ef340389-84df-4442-a478-54c4b986e129",
+      "name": "Create invoice in the shop system (needs client API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1024,
+        224
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://shop-system.example/api/invoices",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build the draft invoice').first().json) }}"
+      },
+      "disabled": true
+    },
+    {
+      "id": "0d56be99-f4d9-4a2a-9f11-b0a35ff069f6",
+      "name": "Reply to the sender",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        224
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ order_ref: $('Build the draft invoice').first().json.order_ref, status: $('Build the draft invoice').first().json.status, total: $('Build the draft invoice').first().json.total, deposit_on_invoice: ($('Build the draft invoice').first().json.payments[0] || {}).amount || 0, remaining: $('Build the draft invoice').first().json.remaining, problems: $('Build the draft invoice').first().json.problems }) }}"
+      }
+    },
+    {
+      "id": "56b698d4-75e3-4ca6-8a1c-f9865764cf0e",
+      "name": "Chat configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        224
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Config').first().json.chat_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "02ece830-f3ef-4808-9c11-4eb65a95dd4d",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1696,
+        128
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Config').first().json.chat_id }}",
+        "text": "={{ $('Build the draft invoice').first().json.message }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "1a8b8d39-935b-41d3-b87f-134ffacba5b8",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Amira Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "544deb82-e6c0-454f-8b18-e6311ad0cc50",
+      "name": "Log only (no chat set)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1696,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sent",
+              "name": "sent",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6841b9cf-779e-4aba-9db8-e5e3187c3f9c",
+      "name": "Sticky Note d304dcd7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        672,
+        320
+      ],
+      "parameters": {
+        "content": "## S7 · Online order → invoice from the first minute (P2 + P5)\nA WhatsApp / Instagram order (forwarded by the online team, or by the WhatsApp Business API later) is POSTed here as `{ channel, from, text }`.\n1. Read the shop's order template: name, mobile, item lines `2 × غربال @ 400`, deposit (العربون), shipping.\n2. Match the customer (by mobile) and the products (by clean name) on the trusted layer, read-only. Missing price → the product's usual price.\n3. Draft invoice: lines, total, the **deposit as a payment on this invoice**, remaining. Checks: unknown product, price > 20% under usual, deposit > total, no mobile.\n4. Reply to the sender + Telegram to the owner/rep to enter it now.\n\n**Not done on purpose:** writing to the shop system. The HTTP node is disabled until the client gives an API and says yes.\n**Config:** chat_id empty = log only.",
+        "color": 4,
+        "width": 460,
+        "height": 380
+      }
+    }
+  ],
+  "connections": {
+    "Online order message (POST)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read the order message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the order message": {
+      "main": [
+        [
+          {
+            "node": "Match customer + products (trusted layer)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match customer + products (trusted layer)": {
+      "main": [
+        [
+          {
+            "node": "Build the draft invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the draft invoice": {
+      "main": [
+        [
+          {
+            "node": "Create invoice in the shop system (needs client API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create invoice in the shop system (needs client API)": {
+      "main": [
+        [
+          {
+            "node": "Reply to the sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to the sender": {
+      "main": [
+        [
+          {
+            "node": "Chat configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat configured?": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log only (no chat set)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "source": "HVIA Task 4 · Amira Al Sebou",
+    "exported_from_id": "adjpPwyjO3DwULbm",
+    "versionId": "c72ab16c-83c5-43e3-87a4-6517ec4c3a65"
+  }
+}

@@ -1,0 +1,296 @@
+{
+  "name": "Amira · 3 · Weekly owner digest",
+  "nodes": [
+    {
+      "id": "092a03ff-c09e-4624-bd5e-defc807c7c4c",
+      "name": "Every Saturday 10:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                6
+              ],
+              "triggerAtHour": 10,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "24b3d806-dc33-4b00-8195-8219dd785cb0",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "chat_id",
+              "name": "chat_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "week_end",
+              "name": "week_end",
+              "value": "2026-11-21",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a0087830-29d9-4693-9d81-410cd478b351",
+      "name": "Run now (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "amira-owner-digest"
+      },
+      "webhookId": "026b569c-5f4d-4e72-99e1-be66de2ebf59"
+    },
+    {
+      "id": "7ba21744-6c16-44f5-a711-45b3d32d9142",
+      "name": "Week numbers (trusted layer)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        496,
+        224
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH p AS (SELECT COALESCE(NULLIF($1, '')::date, current_date - 1) AS d1),\nw AS (SELECT d1 - 6 AS a, d1 AS b, d1 - 13 AS pa, d1 - 7 AS pb,\n             ((d1 + 1)::timestamp AT TIME ZONE 'Africa/Cairo') - INTERVAL '14 days' AS old_before FROM p),\nr AS (SELECT rep, SUM(total) AS s FROM clean.invoices i, w WHERE i.is_live AND i.day_local BETWEEN w.a AND w.b GROUP BY rep)\nSELECT w.a::text AS week_start, w.b::text AS week_end,\n  (SELECT COALESCE(SUM(total), 0) FROM clean.invoices i WHERE i.is_live AND i.day_local BETWEEN w.a AND w.b) AS sales,\n  (SELECT COALESCE(SUM(total), 0) FROM clean.invoices i WHERE i.is_live AND i.day_local BETWEEN w.pa AND w.pb) AS sales_prev,\n  (SELECT COUNT(*) FROM clean.invoices i WHERE i.is_live AND i.day_local BETWEEN w.a AND w.b) AS invoices,\n  (SELECT COALESCE(SUM(amount), 0) FROM clean.treasury_additions t WHERE t.is_off_invoice_collection AND t.day_local BETWEEN w.a AND w.b) AS off_invoice,\n  (SELECT COALESCE(SUM(open_balance), 0) FROM clean.invoices i WHERE i.is_live AND i.open_balance > 0.005) AS open_total,\n  (SELECT COALESCE(SUM(open_balance), 0) FROM clean.invoices i WHERE i.is_live AND i.open_balance > 0.005 AND i.created_at < w.old_before) AS open_over14,\n  (SELECT SUM(ii.line_total) FILTER (WHERE ii.cost_known) / NULLIF(SUM(ii.line_total), 0)\n     FROM clean.invoice_items ii JOIN clean.invoices i ON i.id = ii.invoice_id AND i.is_live WHERE i.day_local BETWEEN w.a AND w.b) AS cost_coverage,\n  (SELECT rep FROM r ORDER BY s DESC LIMIT 1) AS top_rep,\n  (SELECT MAX(s) / NULLIF(SUM(s), 0) FROM r) AS top_rep_share,\n  (SELECT COUNT(*) FROM public.audit_logs a WHERE a.action IN ('treasury_addition_deleted','treasury_addition_updated','payment_deleted','payment_updated','expense_deleted','expense_updated','partner_transaction_deleted','partner_transaction_updated','invoice_deleted','invoice_cancelled')\n     AND (a.created_at AT TIME ZONE 'Africa/Cairo')::date BETWEEN w.a AND w.b) AS money_edits\nFROM w;",
+        "options": {
+          "queryReplacement": "={{ $json.week_end }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Amira trusted DB (read-only)"
+        }
+      }
+    },
+    {
+      "id": "ec5fc891-2324-43c6-bc67-805361ca7546",
+      "name": "Write the digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        224
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Weekly owner digest (App 1 · P2 P5 P8 P10): 5 numbers + the top 3 actions.\n// Fixed priority: cash to collect > money outside invoices > unknown profit > unreviewed edits > key-person risk.\nconst m = $input.first().json;\nconst n = (v) => Number(v ?? 0);\nconst egp = (v) => Math.round(n(v)).toLocaleString('en-US');\nconst pct = (v) => `${Math.round(n(v) * 100)}%`;\nconst change = n(m.sales_prev) ? (n(m.sales) - n(m.sales_prev)) / n(m.sales_prev) : null;\nconst actions = [];\nif (n(m.off_invoice) > 0) actions.push({ p: 2, text: `${egp(m.off_invoice)} EGP came in with no invoice this week. Record each online order as an invoice first.` });\nif (n(m.open_over14) > 0) actions.push({ p: 1, text: `${egp(m.open_over14)} EGP is owed for more than 14 days. The reps call today (list in the reminder).` });\nif (n(m.cost_coverage) < 0.9) actions.push({ p: 3, text: `Cost is known for only ${pct(m.cost_coverage)} of this week's item sales (target 90%). Profit on the rest is unknown.` });\nif (n(m.top_rep_share) > 0.45) actions.push({ p: 5, text: `${m.top_rep} brought ${pct(m.top_rep_share)} of the week's sales. Key-person risk.` });\nif (n(m.money_edits) > 0) actions.push({ p: 4, text: `${m.money_edits} money edits this week. Check the nightly maker-checker report.` });\nactions.sort((a, b) => a.p - b.p);\nconst lines = [\n  `<b>Amira Al Sebou · week ${m.week_start} → ${m.week_end}</b>`,\n  `Invoiced sales: <b>${egp(m.sales)} EGP</b> (${m.invoices} invoices)${change == null ? '' : ` · ${change >= 0 ? '▲' : '▼'} ${pct(Math.abs(change))} vs last week`}`,\n  `Collected with no invoice: <b>${egp(m.off_invoice)} EGP</b>`,\n  `Customers owe: <b>${egp(m.open_total)} EGP</b>, of which ${egp(m.open_over14)} is over 14 days`,\n  `Cost recorded for ${pct(m.cost_coverage)} of item sales`,\n  `Top rep: ${m.top_rep} (${pct(m.top_rep_share)})`,\n  '',\n  '<b>This week</b>',\n  ...actions.slice(0, 3).map((a, i) => `${i + 1}. ${a.text}`),\n];\nreturn [{ json: { ...m, sales_change: change, actions: actions.slice(0, 3).map((a) => a.text), summary: lines.join('\\n') } }];\n"
+      }
+    },
+    {
+      "id": "ed278298-de84-448d-a5d2-94bb421839dd",
+      "name": "Chat configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Config').first().json.chat_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "2f80486d-63ce-4c99-ae8d-066034305503",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1248,
+        224
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Config').first().json.chat_id }}",
+        "text": "={{ $json.summary }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "c614c6b7-9e43-4120-aa72-29b58e29c4bb",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Amira Telegram bot"
+        }
+      }
+    },
+    {
+      "id": "f586c19f-4d2c-4428-baf6-ea342c9d9af7",
+      "name": "Log only (no chat set)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        416
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sent",
+              "name": "sent",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "36ae7379-6304-40d2-842a-e076b9bab9ad",
+      "name": "Sticky Note 94d1ae7c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        464,
+        416
+      ],
+      "parameters": {
+        "content": "## Weekly owner digest (App 1 · P2 P5 P8 P10)\nEvery Saturday 10:00, for the 7 days that ended yesterday:\n- 5 numbers: invoiced sales vs last week, money with no invoice, what customers owe (and how much is over 14 days), cost coverage, top rep.\n- The top 3 actions, in a fixed order: cash to collect > money outside invoices > unknown profit > unreviewed edits > key-person risk.\n\n**Config:** chat_id empty = log only. week_end empty = yesterday (the demo uses 21 Nov 2026).\nOne read-only SQL query on the trusted layer. The numbers match the dashboard and mart.daily.",
+        "color": 4,
+        "width": 420,
+        "height": 300
+      }
+    }
+  ],
+  "connections": {
+    "Every Saturday 10:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Week numbers (trusted layer)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (POST)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Week numbers (trusted layer)": {
+      "main": [
+        [
+          {
+            "node": "Write the digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the digest": {
+      "main": [
+        [
+          {
+            "node": "Chat configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat configured?": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log only (no chat set)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "source": "HVIA Task 4 · Amira Al Sebou",
+    "exported_from_id": "UPnvunWX6j40ZTpx",
+    "versionId": "5ead3270-b6c4-4973-894f-c73020ef23d5"
+  }
+}
