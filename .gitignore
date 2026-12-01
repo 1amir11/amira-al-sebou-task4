@@ -9,3 +9,6 @@ app/demo_pins.txt
 
 # internal work log (stays local)
 PROGRESS.md
+
+# demo video (has customer names, stays local)
+delivery/*.mp4

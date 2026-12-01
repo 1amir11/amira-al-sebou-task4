@@ -41,7 +41,7 @@ Show each workflow's canvas and what it produces. n8n runs in the cloud and can'
 5. **Online order → invoice (S7):** send an order message → a draft invoice comes back with the deposit **on the invoice**, not as a treasury line. "The client didn't ask for this; we noticed it because it's the source of the 142,830."
 
 ## 5. The close + the ask (1 minute)
-> "What we need from you: 20 minutes to check 4 things: are the phones masked on purpose? Is there an API for the system? Is 1,000 EGP the right approval threshold? And where should the alerts go, and to whom?"
+> "What we need from you: 20 minutes to check 5 things: are the phones masked on purpose? Is there an API for the system? Is 1,000 EGP the right approval threshold? Where should the alerts go, and to whom? And is the customer named "عميل تجريبي" test invoices or real sales?"
 
 ---
 
